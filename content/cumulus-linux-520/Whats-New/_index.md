@@ -20,6 +20,8 @@ For a list of approved product releases, refer to the {{<exlink url="https://doc
 
 ### New Features and Enhancements
 
+- {{<link url="Bidirectional-Forwarding-Detection-BFD/#interface-bfd" text="Interface BFD">}} (Beta)
+
 ## Release Considerations
 
 Before you upgrade to Cumulus Linux 5.20, review the following considerations.

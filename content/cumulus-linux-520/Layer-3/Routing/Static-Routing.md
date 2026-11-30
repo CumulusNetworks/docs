@@ -120,6 +120,33 @@ vrf BLUE
 {{< /tab >}}
 {{< /tabs >}}
 
+For an IPv6 static route with a link-local (fe80::/10) next hop, you must also specify the interface. The following example configures the IPv6 prefix 2001:db8:10::/64 with the link-local next hop fe80::4638:39ff:fe00:1 on swp51:
+
+{{< tabs "TabID59 ">}}
+{{< tab "NVUE Commands ">}}
+
+```
+cumulus@leaf01:~$ nv set vrf default router static 2001:db8:10::/64 via fe80::4638:39ff:fe00:1 interface swp51
+cumulus@leaf01:~$ nv config apply
+```
+
+{{< /tab >}}
+{{< tab "vtysh Commands ">}}
+
+```
+cumulus@leaf01:~$ sudo vtysh
+
+leaf01# configure terminal
+leaf01(config)# ipv6 route 2001:db8:10::/64 fe80::4638:39ff:fe00:1 swp51
+leaf01(config)# exit
+leaf01# write memory
+leaf01# exit
+cumulus@leaf01:~$
+```
+
+{{< /tab >}}
+{{< /tabs >}}
+
 To delete a static route:
 
 {{< tabs "TabID58 ">}}
@@ -294,6 +321,12 @@ ip route 10.10.10.61/32 blackhole
 {{< /tabs >}}
 
 ## Considerations
+
+### IPv6 Static Routes with a Link-Local Next Hop
+
+In Cumulus Linux 5.20 and later, an IPv6 static route with a link-local (fe80::/10) next hop must specify an interface, in both NVUE and FRR. In earlier releases, such a route without an interface can install through an arbitrary interface and drop traffic.
+
+When you upgrade to Cumulus Linux 5.20, NVUE removes link-local next hops that do not specify an interface, and also removes any route that has no next hop left. To keep these routes, add the interface to the next hop before you upgrade, or add the routes again with an interface after the upgrade.
 
 ### Deleting a Large Number of Static Routes
 

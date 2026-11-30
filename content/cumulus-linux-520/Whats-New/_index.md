@@ -91,6 +91,12 @@ To prevent Cumulus Linux from overwriting manual changes to the Linux configurat
 
 When a Cumulus Linux switch with NVUE enabled receives a DHCP lease containing the host-name option, it ignores the received hostname and does not apply it. For details, see this [knowledge base article]({{<ref "/knowledge-base/Configuration-and-Usage/Administration/Hostname-Option-Received-From-DHCP-Ignored" >}}).
 
+### IPv6 Static Routes with a Link-Local Next Hop
+
+In Cumulus Linux 5.20 and later, an IPv6 static route with a link-local (fe80::/10) next hop must specify an interface, in both NVUE and FRR. In earlier releases, such a route without an interface can install through an arbitrary interface and drop traffic.
+
+When you upgrade to Cumulus Linux 5.20, NVUE removes link-local next hops that do not specify an interface, and also removes any route that has no next hop left. To keep these routes, add the interface to the next hop before you upgrade, or add the routes again with an interface after the upgrade. For more information, refer to {{<link url="Static-Routing/#ipv6-static-routes-with-a-link-local-next-hop" text="Static Routing">}}.
+
 ### NVUE Commands After Upgrade
 
 After you upgrade to Cumulus Linux, running NVUE configuration commands might override configuration for features that are now configurable with NVUE and removes configuration you added manually to files or with automation tools like Ansible, Chef, or Puppet. To keep your configuration, you can do one of the following:

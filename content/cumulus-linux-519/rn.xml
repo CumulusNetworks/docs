@@ -7,16 +7,14 @@
 <th> Fixed </th>
 </tr>
 <tr>
-<td>5441211</td>
-<td>You can only upgrade to CL5.19 from CL5.9.x using ONIE install and offline configuration translation with NVUE; refer to the "Translate a Configuration Revision or File" section the Cumulus Linux user guide.</td>
-<td>5.9.5-5.19.0</td>
+<td>5454899</td>
+<td>When the BFD daemon crashes or is force-killed while BFD is offloaded to hardware or the kernel, the switch does not clean up old offloaded transmit entries. Those stale entries keep sending healthy “Up” messages to peers, so peers think BFD is still fine, while the restarted daemon creates new sessions that remain Down. This leaves the device and its peers in a mismatched state.</td>
+<td>5.19.0</td>
 <td></td>
 </tr>
 <tr>
 <td>5440931</td>
-<td>Enabling histogram config with snapshot file on the switch would lead to connection issues with NetQ server. 
-Compression of histogram snapshot files is an enhancement introduced in CL 5.19.0 to support platforms with higher scale of interfaces, saving disk space. 
-These compressed files are not compatible with NetQ 5.3 causing server connection loss.</td>
+<td>In Cumulus Linux 5.19.0, the switch compresses histogram snapshot files to save disk space on platforms with a large number of interfaces. The NetQ 5.3 agent cannot process the compressed files. If you configure a histogram snapshot file on a switch running Cumulus Linux 5.19.0, the NetQ agent stops sending histogram data to the NetQ server.</td>
 <td>5.19.0</td>
 <td></td>
 </tr>
@@ -49,7 +47,7 @@ These compressed files are not compatible with NetQ 5.3 causing server connectio
 <td></td>
 </tr>
 <tr>
-<td>5413953</td>
+<td>5413953, 5447154</td>
 <td>BGP sessions reset on a the switch without a {{switchd}} or device restart.</td>
 <td>5.16.8-5.19.0</td>
 <td></td>
@@ -73,7 +71,7 @@ These compressed files are not compatible with NetQ 5.3 causing server connectio
 <td></td>
 </tr>
 <tr>
-<td>5376361</td>
+<td>5376361, 5447155</td>
 <td>{{switchd}} restarts repeatedly because internal SDK threads stop responding, resulting in BGP flaps and about 23 minutes of network recovery time per event.</td>
 <td>5.11.4-5.19.0</td>
 <td></td>
@@ -92,13 +90,7 @@ In an EVPN multihoming configuration, a remote MAC address remains programmed in
 <td></td>
 </tr>
 <tr>
-<td>5369140</td>
-<td>After you change a fib filter route map rule action from deny to permit, the switch does not reinstall BGP routes in the kernel. zebra and NVUE show the routes as installed and offloaded, BGP keeps advertising them, and the switch drops traffic to them. To work around this issue, clear the neighbor session with the {{nv action clear vrf &lt;vrf-id&gt; router bgp neighbor &lt;neighbor-id&gt;}} command after changing the route map action.  </td>
-<td>5.19.0</td>
-<td></td>
-</tr>
-<tr>
-<td>5368931</td>
+<td>5368931, 5447156</td>
 <td>In deployments where multiple BGP next hops share a connected subnet and one of those next hops is also tracked by another daemon, a single link flap can cause routes through another next hop on that subnet to disappear and never recover automatically. This leaves affected BGP routes out of both the FRR RIB and kernel, causing traffic loss until you restart the BGP daemon or re-add the BGP neighbor.</td>
 <td>5.19.0</td>
 <td></td>
@@ -112,12 +104,6 @@ In an EVPN multihoming configuration, a remote MAC address remains programmed in
 <tr>
 <td>5364857</td>
 <td>If you delete a layer 2 VNI from a switch that is undergoing BGP graceful restart or warm boot inside the short EVPN deferral window, graceful restart never completes. To work around this issue, restart BGP or FRR.</td>
-<td>5.19.0</td>
-<td></td>
-</tr>
-<tr>
-<td>5364805</td>
-<td>When the BFD daemon crashes or is force-killed while BFD is offloaded to hardware or the kernel, the switch does not clean up old offloaded transmit entries. Those stale entries keep sending healthy “Up” messages to peers, so peers think BFD is still fine, while the restarted daemon creates new sessions that remain Down. This leaves the device and its peers in a mismatched state.</td>
 <td>5.19.0</td>
 <td></td>
 </tr>
@@ -275,7 +261,7 @@ Pin-Priority: 992</td>
 <tr>
 <td>5120660</td>
 <td>When data path enablement timing is marginal, traffic might be allowed through the switch before the hardware reaches a steady state where it is safe to receive packets. This issue generates a {{switchd}} health event.</td>
-<td>5.11.5, 5.18.0-5.19.0</td>
+<td>5.11.5-5.19.0</td>
 <td></td>
 </tr>
 <tr>
@@ -327,6 +313,16 @@ Pin-Priority: 992</td>
 <td></td>
 </tr>
 <tr>
+<td>4722680</td>
+<td>If you install RADIUS client packages when rolling back a two partition upgrade, the {{/var/lib/nvue}}, {{/var/lib/ntpsec}}, and {{/var/lib/snmp}} directories might have incorrect ownership after rollback and the {{nvued}} service might fail to start up. To work around this issue, run the following commands:
+sudo chown -R nvue /var/lib/nvue
+sudo chown -R ntpsec /var/lib/ntpsec
+sudo chown -R Debian-snmp /var/lib/snmp
+sudo reboot</td>
+<td>5.11.4-5.19.0</td>
+<td></td>
+</tr>
+<tr>
 <td>4717493, 4717494</td>
 <td>When you run the {{nv show vrf default router rib}} command, NVUE returns an ItemDoesNotExist error. This error occurs because the vtysh {{show ip route vrf default brief json}} command does not return any output, which propagates through NVUE. To work around this issue, run the {{nv show vrf default router rib ipv6}} and {{nv show vrf default router rib ipv6 route}} commands instead.</td>
 <td>5.15.0-5.19.0</td>
@@ -357,6 +353,12 @@ Pin-Priority: 992</td>
 <td></td>
 </tr>
 <tr>
+<td>4608614</td>
+<td>When setting up SSH keys, you have to run {{nv config apply}} twice for the configuration to take effect.</td>
+<td>5.11.3-5.19.0</td>
+<td></td>
+</tr>
+<tr>
 <td>4582679</td>
 <td>If a node has Wait-for-Install (fib suppress pending) enabled and routes are re-learned; for example, when a peer sends the route again due to route policy changes, or you enable or disable graceful shutdown, not all routes are offloaded, which might cause discrepancies in traffic. </td>
 <td>5.9.4-5.19.0</td>
@@ -365,7 +367,7 @@ Pin-Priority: 992</td>
 <tr>
 <td>4579237, 4579234</td>
 <td>If interface statistics telemetry is running on the switch, an {{interface_stats_collector}} core file might generate during statistics collection.</td>
-<td>5.11.3-5.11.5, 5.12.0-5.19.0</td>
+<td>5.11.3-5.19.0</td>
 <td></td>
 </tr>
 <tr>
@@ -395,9 +397,15 @@ Pin-Priority: 992</td>
 <td></td>
 </tr>
 <tr>
+<td>4535749</td>
+<td>The {{uc-discards}} field in the {{nv show interface &lt;interface&gt; counters qos egress-queue-stats}} command output is actually the number of packets discarded per queue, but it is wrongly interpreted as bytes. To work around this issue, convert the data shown in bytes to packets by multiplying by 1024 if the data is in KB, 1024x1024 if the data is in MB, and 1024x1024x1024 if the data is in GB.</td>
+<td>5.11.0-5.19.0</td>
+<td></td>
+</tr>
+<tr>
 <td>4535699</td>
 <td>When you configure the RADIUS authentication order with {{local}} first and {{radius}} second, the RADIUS user is authenticated as a default user name. </td>
-<td>5.11.3-5.11.5, 5.12.1-5.19.0</td>
+<td>5.11.3-5.19.0</td>
 <td></td>
 </tr>
 <tr>
@@ -441,6 +449,12 @@ Pin-Priority: 992</td>
 <td>External input such as Ctrl+\ might trigger core dumps on the serial console from {{/bin/login}}. This behavior is caused by external sources, such as console servers or automation tools, and does not reflect a fault in the operating system. As a potential result, the serial console might become unresponsive.</td>
 <td>5.14.0-5.19.0</td>
 <td></td>
+</tr>
+<tr>
+<td>4475111</td>
+<td>When you try to convert a layer 3 port that is part of ECMP to a bond member,  you might see a failure in the {{switchd}} logs. This issue does not have any functional impact.</td>
+<td>5.11.2-5.19.0</td>
+<td>5.9.4</td>
 </tr>
 <tr>
 <td>4475074</td>
@@ -1142,7 +1156,7 @@ cumulus@switch:~$ sudo ethtool -s swp1 speed 100000 autoneg off lanes 2
 <td>5.16.7-5.18.3</td>
 </tr>
 <tr>
-<td>5341702</td>
+<td>5341702, 5443343</td>
 <td>On a switch with FIPS mode enabled and a license file installed, {{switchd}} fails to start. The license check run by {{start-switchd}} (switchd -lic) crashes with a segmentation fault; the WJH service fails and the {{nv config apply}} command returns an error. To resolve this issue, disable FIPS mode and restart the switch.</td>
 <td>5.18.1-5.18.3</td>
 </tr>
@@ -1500,7 +1514,7 @@ This failure disrupts DHCPv6 service for all downstream interfaces served by tha
 <td>5.18.0-5.18.3</td>
 </tr>
 <tr>
-<td>5200160, 5215402, 5221596</td>
+<td>5200160, 5215402, 5221596, 5440882</td>
 <td>During an optimized image upgrade, the configuration restore step copies the files in {{/etc/hw-management-thermal/}} from the previous release onto the new partition. These files do not contain the settings that Cumulus Linux requires to select the current thermal control algorithm, so the switch runs the previous algorithm instead. That algorithm does not apply the transceiver temperature setpoint or the module temperature cap, so the fan curve follows the transceivers' own factory temperature limits instead of the configured values.</td>
 <td>5.16.6</td>
 </tr>

@@ -92,7 +92,7 @@ Cumulus Linux does *not* support the following features during warm reboot:
 ### Full Resource Mode ISSU
 
 {{%notice note%}}
-Full resource mode ISSU is a Beta feature and requires a Spectrum-4 or later switch.
+Full resource mode ISSU requires a Spectrum-4 or later switch.
 {{%/notice%}}
 
 <!-- REVIEW: The spec contradicts itself about what full resource ISSU preserves. Its overview says the switch preserves the full hardware state across all networking subsystems (layer 2, layer 3, ACL, and QoS). Its switchd design section lists ACLs, QoS, VXLAN, EVPN multihoming, MLAG, multicast, NAT, MPLS, SRv6, adaptive routing, PTP, and other features as pending modules that "need to be addressed". The first sentence below follows the overview. Resolve which features the shipped release preserves, and narrow this sentence and the feature list in the note above if needed. The spec is also silent on the upgrade matrix (it says "need to define") and on downgrade. Delete this comment before publishing. -->

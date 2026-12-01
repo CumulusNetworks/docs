@@ -322,6 +322,142 @@ You only need to set the `advertise-all-vni` option on leafs that are VTEPs. The
 {{< /tab >}}
 {{< /tabs >}}
 
+## Basic EVPN Configuration with an IPv6 VTEP Address
+
+You can use EVPN with an IPv6 VTEP address on switches with Spectrum-2 and later. The fabric supports either an IPv4 or an IPv6 VTEP address, but not both at the same time. The IPv6 VTEP address must be a routable GUA, and you must set the VXLAN source address manually (you cannot use `auto`). EVPN VXLAN IPv6 VTEP does not support MLAG, MAC mobility, PIM multicast-based BUM handling, static VXLAN tunnels, or Q-in-Q tunneling. See {{<link title="Ethernet Virtual Private Network - EVPN">}}.
+
+The following example configures leaf01 as a VTEP with the IPv6 VTEP address 2001:db8:10:10::1. The underlay uses BGP with IPv6 unicast to advertise the loopback addresses, and the EVPN address family runs over the same BGP session. Because spine01 does not terminate VXLAN tunnels, it needs no VXLAN configuration.
+
+{{< tabs "TabID360 ">}}
+{{< tab "NVUE Commands ">}}
+
+{{< tabs "TabID361 ">}}
+{{< tab "leaf01 ">}}
+
+```
+cumulus@leaf01:~$ nv set interface lo ip address 2001:db8:10:10::1/128
+cumulus@leaf01:~$ nv set bridge domain br_default vlan 10 vni 10
+cumulus@leaf01:~$ nv set bridge domain br_default vlan 20 vni 20
+cumulus@leaf01:~$ nv set nve vxlan source address 2001:db8:10:10::1
+cumulus@leaf01:~$ nv set router bgp autonomous-system 65101
+cumulus@leaf01:~$ nv set router bgp router-id 10.10.10.1
+cumulus@leaf01:~$ nv set vrf default router bgp neighbor swp51 remote-as external
+cumulus@leaf01:~$ nv set vrf default router bgp address-family ipv6-unicast network 2001:db8:10:10::1/128
+cumulus@leaf01:~$ nv set vrf default router bgp neighbor swp51 address-family ipv6-unicast state enabled
+cumulus@leaf01:~$ nv set evpn state enabled
+cumulus@leaf01:~$ nv set vrf default router bgp address-family l2vpn-evpn state enabled
+cumulus@leaf01:~$ nv set vrf default router bgp neighbor swp51 address-family l2vpn-evpn state enabled
+cumulus@leaf01:~$ nv config apply
+```
+
+{{< /tab >}}
+{{< tab "spine01 ">}}
+
+```
+cumulus@spine01:~$ nv set interface lo ip address 2001:db8:10:10::101/128
+cumulus@spine01:~$ nv set router bgp autonomous-system 65199
+cumulus@spine01:~$ nv set router bgp router-id 10.10.10.101
+cumulus@spine01:~$ nv set vrf default router bgp neighbor swp1 remote-as external
+cumulus@spine01:~$ nv set vrf default router bgp address-family ipv6-unicast network 2001:db8:10:10::101/128
+cumulus@spine01:~$ nv set vrf default router bgp neighbor swp1 address-family ipv6-unicast state enabled
+cumulus@spine01:~$ nv set vrf default router bgp address-family l2vpn-evpn state enabled
+cumulus@spine01:~$ nv set vrf default router bgp neighbor swp1 address-family l2vpn-evpn state enabled
+cumulus@spine01:~$ nv config apply
+```
+
+{{< /tab >}}
+{{< /tabs >}}
+
+{{< /tab >}}
+{{< tab "Linux and vtysh Commands ">}}
+
+{{< tabs "TabID362 ">}}
+{{< tab "leaf01 ">}}
+
+Edit the `/etc/network/interfaces` file to create a single VXLAN device, attach it to a bridge, map the VLANs to the VNIs, and set the VXLAN local tunnel IP address to the IPv6 VTEP address.
+
+```
+cumulus@leaf01:~$ sudo nano /etc/network/interfaces
+...
+auto lo
+iface lo inet loopback
+    address 2001:db8:10:10::1/128
+    vxlan-local-tunnelip 2001:db8:10:10::1
+...
+auto vxlan0
+iface vxlan0
+    bridge-vlan-vni-map 10=10 20=20
+    bridge-vids 10 20
+    bridge-learning off
+
+auto br_default
+iface br_default
+    bridge-ports swp1 swp2 vxlan0
+    bridge-vlan-aware yes
+    bridge-vids 10 20
+    bridge-pvid 1
+```
+
+Configure BGP and EVPN with vtysh commands:
+
+```
+cumulus@leaf01:~$ sudo vtysh
+leaf01# configure terminal
+leaf01(config)# router bgp 65101
+leaf01(config-router)# bgp router-id 10.10.10.1
+leaf01(config-router)# neighbor swp51 interface remote-as external
+leaf01(config-router)# address-family ipv6 unicast
+leaf01(config-router-af)# network 2001:db8:10:10::1/128
+leaf01(config-router-af)# neighbor swp51 activate
+leaf01(config-router-af)# exit-address-family
+leaf01(config-router)# address-family l2vpn evpn
+leaf01(config-router-af)# neighbor swp51 activate
+leaf01(config-router-af)# advertise-all-vni
+leaf01(config-router-af)# end
+leaf01# write memory
+leaf01# exit
+cumulus@leaf01:~$
+```
+
+{{< /tab >}}
+{{< tab "spine01 ">}}
+
+Edit the `/etc/network/interfaces` file to set the loopback address.
+
+```
+cumulus@spine01:~$ sudo nano /etc/network/interfaces
+...
+auto lo
+iface lo inet loopback
+    address 2001:db8:10:10::101/128
+```
+
+Configure BGP and EVPN with vtysh commands:
+
+```
+cumulus@spine01:~$ sudo vtysh
+spine01# configure terminal
+spine01(config)# router bgp 65199
+spine01(config-router)# bgp router-id 10.10.10.101
+spine01(config-router)# neighbor swp1 interface remote-as external
+spine01(config-router)# address-family ipv6 unicast
+spine01(config-router-af)# network 2001:db8:10:10::101/128
+spine01(config-router-af)# neighbor swp1 activate
+spine01(config-router-af)# exit-address-family
+spine01(config-router)# address-family l2vpn evpn
+spine01(config-router-af)# neighbor swp1 activate
+spine01(config-router-af)# end
+spine01# write memory
+spine01# exit
+cumulus@spine01:~$
+```
+
+{{< /tab >}}
+{{< /tabs >}}
+
+{{< /tab >}}
+{{< /tabs >}}
+
 ## Show EVPN Configuration
 
 To show the current EVPN configuration on the switch, run the `nv show evpn` command:

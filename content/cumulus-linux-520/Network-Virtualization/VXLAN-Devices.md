@@ -196,6 +196,146 @@ cumulus@leaf01:~$ ifreload -a
 {{< /tab >}}
 {{< /tabs >}}
 
+## VXLAN Devices with an IPv6 VTEP Address
+
+You can configure single and traditional VXLAN devices with an IPv6 <span class="a-tooltip">[VTEP](## "VXLAN tunnel endpoint")</span> address on switches with Spectrum-2 and later. For more information about EVPN VXLAN IPv6 VTEP support, refer to {{<link title="Ethernet Virtual Private Network - EVPN">}}.
+
+{{%notice note%}}
+- The VXLAN fabric supports either an IPv4 or an IPv6 VTEP address, but not both at the same time.
+- The IPv6 VTEP address must be a global unicast address (GUA) that is routable in the underlay.
+- You must set the VXLAN source address manually. The NVUE `nv set nve vxlan source address auto` setting applies only to IPv4 VXLAN tunnels.
+- IPv6 VTEP does not support PIM multicast-based BUM handling, so do not configure a flooding multicast group. VXLAN uses head end replication.
+- IPv6 VTEP does not support MLAG, MAC mobility, static VXLAN tunnels, or Q-in-Q tunneling.
+{{%/notice%}}
+
+### Single VXLAN Device with an IPv6 VTEP Address
+
+The following example configuration:
+- Creates a single VXLAN device (vxlan48)
+- Maps VLAN 10 to VNI 10 and VLAN 20 to VNI 20
+- Adds the VXLAN device to the default bridge `br_default`
+- Sets the VXLAN source address and the loopback address to the IPv6 VTEP address 2001:db8:10:10::1
+
+{{< tabs "TabID620 ">}}
+{{< tab "NVUE Commands ">}}
+
+```
+cumulus@leaf01:~$ nv set interface lo ip address 2001:db8:10:10::1/128
+cumulus@leaf01:~$ nv set nve vxlan source address 2001:db8:10:10::1
+cumulus@leaf01:~$ nv set bridge domain br_default vlan 10 vni 10
+cumulus@leaf01:~$ nv set bridge domain br_default vlan 20 vni 20
+cumulus@leaf01:~$ nv set interface swp1 bridge domain br_default access 10
+cumulus@leaf01:~$ nv set interface swp2 bridge domain br_default access 20
+cumulus@leaf01:~$ nv config apply
+```
+
+{{< /tab >}}
+{{< tab "Linux Commands ">}}
+
+Edit the `/etc/network/interfaces` file, then run the `ifreload -a` command.
+
+```
+cumulus@leaf01:~$ sudo nano /etc/network/interfaces
+...
+auto lo
+iface lo inet loopback
+    address 2001:db8:10:10::1/128
+    vxlan-local-tunnelip 2001:db8:10:10::1
+
+auto swp1
+iface swp1
+    bridge-access 10
+
+auto swp2
+iface swp2
+    bridge-access 20
+
+auto vxlan48
+iface vxlan48
+    bridge-vlan-vni-map 10=10 20=20
+    bridge-vids 10 20
+    bridge-learning off
+
+auto br_default
+iface br_default
+    bridge-ports swp1 swp2 vxlan48
+    hwaddress 44:38:39:22:01:ab
+    bridge-vlan-aware yes
+    bridge-vids 10 20
+    bridge-pvid 1
+```
+
+```
+cumulus@leaf01:~$ ifreload -a
+```
+
+{{< /tab >}}
+{{< /tabs >}}
+
+### Traditional VXLAN Device with an IPv6 VTEP Address
+
+<!-- REVIEW: The EVPN page lists the IPv6 VTEP limitations but does not say whether traditional VXLAN devices support an IPv6 VTEP. I drafted this example by analogy with the IPv4 traditional example. Confirm support, or delete this subsection. Delete this comment before publishing. -->
+
+The following example configuration:
+- Creates two unique VXLAN devices (vni10 and vni20)
+- Adds each VXLAN device (vni10 and vni20) to the bridge `bridge`
+- Configures the local tunnel IP address to be the IPv6 loopback address of the switch
+
+{{< tabs "TabID621 ">}}
+{{< tab "NVUE Commands ">}}
+
+You cannot use NVUE commands to configure traditional VXLAN devices.
+
+{{< /tab >}}
+{{< tab "Linux Commands ">}}
+
+Edit the `/etc/network/interfaces` file, then run the `ifreload -a` command.
+
+```
+cumulus@leaf01:~$ sudo nano /etc/network/interfaces
+...
+auto lo
+iface lo inet loopback
+    address 2001:db8:10:10::1/128
+    vxlan-local-tunnelip 2001:db8:10:10::1
+
+auto swp1
+iface swp1
+    bridge-access 10
+
+auto swp2
+iface swp2
+    bridge-access 20
+
+auto vni10
+iface vni10
+    bridge-access 10
+    mstpctl-bpduguard yes
+    mstpctl-portbpdufilter yes
+    vxlan-id 10
+
+auto vni20
+iface vni20
+    bridge-access 20
+    mstpctl-bpduguard yes
+    mstpctl-portbpdufilter yes
+    vxlan-id 20
+
+auto bridge
+iface bridge
+    bridge-ports swp1 swp2 vni10 vni20
+    bridge-vlan-aware yes
+    bridge-vids 10 20
+    bridge-pvid 1
+```
+
+```
+cumulus@leaf01:~$ ifreload -a
+```
+
+{{< /tab >}}
+{{< /tabs >}}
+
 ## Automatic VLAN to VNI Mapping
 
 In an EVPN VXLAN environment, you need to map individual VLANs to VNIs. For a single VXLAN device, you can do this with a separate NVUE command for each VLAN; however, this can be cumbersome if you have to configure many VLANS or need to isolate tenants and reuse VLANs. To simplify the configuration, you can use these two commands instead:
@@ -359,6 +499,21 @@ iface br_default
 
 {{< /tab >}}
 {{< /tabs >}}
+
+<!-- REVIEW: Unverified example, built from the IPv4 example above and the IPv6 VTEP limitations on the EVPN page. Ask Chirag Shah and Rukesh D to validate the commands on a switch. Delete this comment before publishing. -->
+
+To use automatic VLAN to VNI mapping with an IPv6 VTEP address, set the loopback and the VXLAN source address to an IPv6 GUA. You cannot use the `auto` source address setting with an IPv6 VTEP. The following example configures VLANs 10, 20, and 30 with an offset of 10000 and the IPv6 VTEP address 2001:db8:10:10::1:
+
+```
+cumulus@switch:mgmt:~$ nv set interface lo ip address 2001:db8:10:10::1/128
+cumulus@switch:mgmt:~$ nv set nve vxlan source address 2001:db8:10:10::1
+cumulus@switch:mgmt:~$ nv set interface swp1-2 bridge domain br_default
+cumulus@switch:mgmt:~$ nv set bridge domain br_default vlan 10,20,30
+cumulus@switch:mgmt:~$ nv set bridge domain br_default vlan 10,20,30 vni auto
+cumulus@switch:mgmt:~$ nv set bridge domain br_default vlan-vni-offset 10000
+cumulus@switch:mgmt:~$ nv config apply
+```
+
 <!-- NEVER SUPPORTED APPARENTLY
 ## VXLAN UDP Port
 

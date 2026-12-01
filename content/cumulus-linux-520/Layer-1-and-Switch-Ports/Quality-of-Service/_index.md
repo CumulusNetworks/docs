@@ -1952,7 +1952,7 @@ You can adjust settings for the following supported buffer regions and propertie
 |------------- |----------- |
 |`ingress-lossy-buffer` | <ul>Cumulus Linux supports the following properties for the `bulk` and `service[1-7]` priority groups: <br> `name` - The priority group alias name.<br>`reserved` -  The reserved buffer allocation in bytes. <br>`service-pool` - Service pool mapping. <br>`shared-alpha` - The dynamic shared buffer alpha allocation.<br>`shared-bytes` - The static shared buffer allocation in bytes.<br>`switch-priority` - Switch priority values. |
 |`egress-lossless-buffer` | <ul>`reserved` -  The reserved buffer allocation in bytes.<br>`service-pool` - Service pool mapping. <br>`shared-alpha` - The dynamic shared buffer alpha allocation.<br>`shared-bytes` - The static shared buffer allocation in bytes.</ul> |
-|`ingress-lossless-buffer` | <ul>`service-pool` - Service pool mapping. <br>`shared-alpha` - The dynamic shared buffer alpha allocation.<br>`shared-bytes` - The static shared buffer allocation in bytes.</ul> |
+|`ingress-lossless-buffer` | <ul>`priority-group` - The lossless priority group properties. Refer to {{<link url="#multiple-lossless-priority-groups" text="Multiple Lossless Priority Groups">}}.<br>`service-pool` - Service pool mapping. <br>`shared-alpha` - The dynamic shared buffer alpha allocation.<br>`shared-bytes` - The static shared buffer allocation in bytes.</ul> |
 |`egress-lossy-buffer` | <ul> `multicast-port` - Multicast port `reserved` or `shared-bytes` allocation in bytes. <br> `multicast-switch-priority [0-7]` - Set the `reserved`, `service-pool`,`shared-alpha`, or `shared-bytes` properties for each multicast switch priority.<br>`traffic-class [0-15]` - Set the `reserved`, `service-pool`,`shared-alpha`, or `shared-bytes` properties for each traffic class.</ul> |
 
 {{%notice note%}}
@@ -2113,7 +2113,9 @@ effective-max-headroom  163584
 
 Ports that have a lossless priority group enabled with priority flow control can share a single buffer pool allowing different PFC-enabled priority groups to have their own share of exclusive headroom.
 
-QoS currently supports a single lossless priority group.
+<!-- REVIEW: The spec says the multiple lossless priority group feature is "supported on chips from SPC4", but its meeting minutes list the Spectrum-7 headroom layout as an open item. I wrote "Spectrum-4 and later". Confirm the supported ASICs. Delete this comment before publishing. -->
+
+By default, QoS uses a single lossless priority group. On switches with Spectrum-4 and later, you can configure up to two lossless priority groups; see {{<link url="#multiple-lossless-priority-groups" text="Multiple Lossless Priority Groups">}}.
 
 You can configure the following headroom settings:
 - Required headroom for each priority group in bytes. The switch converts this value to cells. You can set a value between 19456 and 2621440.
@@ -2170,6 +2172,102 @@ xon               18.98 KB
 ```
 
 `max-pool-loan`is the shared headroom buffer for the pool. `max-pool-loan` together with the exclusive headroom buffer becomes the required headroom for a PFC-enabled priority group for a port.
+
+### Multiple Lossless Priority Groups
+
+{{%notice note%}}
+Switches with Spectrum-4 and later support multiple lossless priority groups.
+{{%/notice%}}
+
+By default, all PFC-enabled switch priorities on a port share a single lossless priority group. With multiple lossless priority groups, you map PFC-enabled switch priorities to separate lossless priority groups, each with its own buffer settings. For example, you can map storage traffic to one lossless priority group and application traffic to another, so that each traffic class has its own flow control behavior.
+
+{{%notice note%}}
+- You can configure a maximum of two lossless priority groups.
+- Both lossless priority groups must use the same service pool.
+- You can map more than one switch priority to the same priority group, but you must map each switch priority to only one priority group.
+- Existing configuration continues to use a single lossless priority group until you configure a lossless priority group.
+{{%/notice%}}
+
+To configure a lossless priority group, run the `nv set qos advance-buffer-config default-global ingress-lossless-buffer priority-group <priority-group> <property> <value>` command. You can set the following properties:
+
+| Property | Description |
+| -------- | ----------- |
+| `switch-priority` | The switch priority to map to the priority group. |
+| `service-pool` | The service pool for the priority group. |
+| `shared-alpha` | The dynamic shared buffer alpha allocation. |
+| `shared-bytes` | The static shared buffer allocation in bytes. |
+
+Configure `shared-bytes` for a priority group mapped to a static service pool, and `shared-alpha` for a priority group mapped to a dynamic service pool.
+
+The following example enables PFC on switch priorities 3 and 4, and maps switch priority 3 to the service3 lossless priority group and switch priority 4 to the service4 lossless priority group. Both priority groups use service pool 1.
+
+{{< tabs "TabID2150 ">}}
+{{< tab "NVUE Commands ">}}
+
+```
+cumulus@switch:~$ nv set qos pfc default-global switch-priority 3
+cumulus@switch:~$ nv set qos pfc default-global switch-priority 4
+cumulus@switch:~$ nv set qos pfc default-global tx enable
+cumulus@switch:~$ nv set qos pfc default-global rx enable
+cumulus@switch:~$ nv set qos advance-buffer-config default-global ingress-lossless-buffer priority-group service3 switch-priority 3
+cumulus@switch:~$ nv set qos advance-buffer-config default-global ingress-lossless-buffer priority-group service3 service-pool 1
+cumulus@switch:~$ nv set qos advance-buffer-config default-global ingress-lossless-buffer priority-group service3 shared-alpha alpha_2
+cumulus@switch:~$ nv set qos advance-buffer-config default-global ingress-lossless-buffer priority-group service4 switch-priority 4
+cumulus@switch:~$ nv set qos advance-buffer-config default-global ingress-lossless-buffer priority-group service4 service-pool 1
+cumulus@switch:~$ nv set qos advance-buffer-config default-global ingress-lossless-buffer priority-group service4 shared-alpha alpha_4
+cumulus@switch:~$ nv set qos advance-buffer-config default-global ingress-lossy-buffer priority-group bulk switch-priority 0
+cumulus@switch:~$ nv set qos advance-buffer-config default-global ingress-lossy-buffer priority-group bulk switch-priority 1
+cumulus@switch:~$ nv set qos advance-buffer-config default-global ingress-lossy-buffer priority-group bulk switch-priority 2
+cumulus@switch:~$ nv set qos advance-buffer-config default-global ingress-lossy-buffer priority-group bulk switch-priority 5
+cumulus@switch:~$ nv set qos advance-buffer-config default-global ingress-lossy-buffer priority-group bulk switch-priority 6
+cumulus@switch:~$ nv set qos advance-buffer-config default-global ingress-lossy-buffer priority-group bulk switch-priority 7
+cumulus@switch:~$ nv config apply
+```
+
+To remove a lossless priority group, run the `nv unset qos advance-buffer-config default-global ingress-lossless-buffer priority-group <priority-group>` command. After you remove all lossless priority groups, QoS returns to a single lossless priority group.
+
+{{< /tab >}}
+{{< tab "Linux Commands ">}}
+
+Edit the `/etc/mlx/datapath/qos/qos_infra.conf` file.
+
+```
+cumulus@switch:~$ sudo nano /etc/mlx/datapath/qos/qos_infra.conf
+...
+priority_flow_control.cos_3.lossless_pg = 3
+priority_flow_control.cos_3.service_pool = 1
+priority_flow_control.cos_3.dynamic_quota = ALPHA_2
+priority_flow_control.cos_4.lossless_pg = 4
+priority_flow_control.cos_4.service_pool = 1
+priority_flow_control.cos_4.dynamic_quota = ALPHA_4
+```
+
+{{< /tab >}}
+{{< /tabs >}}
+
+A PFC-enabled switch priority that you do not map to a lossless priority group continues to use the single lossless priority group. When you apply the configuration, Cumulus Linux reprograms the ports whose effective configuration changed, with the same impact as changing a PFC priority group mapping or a buffer setting.
+
+#### Use Multiple Lossless Priority Groups with the Shared Headroom Pool
+
+You can use multiple lossless priority groups with the {{<link url="#lossless-shared-headroom-pool" text="lossless shared headroom pool">}}. Each lossless priority group on a port has its own exclusive headroom. On a port with the shared headroom pool enabled, the switch stores a lossless packet in the following order:
+
+1. The exclusive headroom of the priority group.
+2. The port shared buffer, a small buffer reserved for the port and shared by all lossless priority groups on the port.
+3. The shared headroom pool, up to the `max-pool-loan` value of the port.
+
+If the shared headroom pool is empty, or the port reaches its `max-pool-loan` limit, the switch drops the packet. Under extreme incast traffic, expect some packet loss after the shared headroom pool is exhausted.
+
+#### Show Lossless Priority Group Information
+
+To show the configuration of all lossless priority groups, or of one lossless priority group, run the `nv show qos advance-buffer-config default-global ingress-lossless-buffer priority-group` command or the `nv show qos advance-buffer-config default-global ingress-lossless-buffer priority-group <priority-group>` command.
+
+To show the buffer allocation for an interface, run the `nv show interface <interface-id> qos buffer` command. To show the buffer pools for the switch, run the `nv show qos buffer` command.
+
+#### Downgrade Considerations
+
+{{%notice note%}}
+Before you downgrade to an earlier Cumulus Linux release, run the `nv unset qos advance-buffer-config default-global ingress-lossless-buffer priority-group <priority-group>` command for each lossless priority group, then apply the configuration. An earlier release can reject the saved configuration, or ignore the lossless priority groups so that all lossless traffic shares a single lossless priority group.
+{{%/notice%}}
 
 ### Ingress and Egress Management Buffers
 

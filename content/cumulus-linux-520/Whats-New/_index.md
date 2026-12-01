@@ -25,6 +25,7 @@ For a list of approved product releases, refer to the {{<exlink url="https://doc
 - {{<link url="BMC/#switch-and-bmc-network-connection" text="Updated link-local addresses for the switch and BMC connection">}}
 - {{<link url="Multi-ASIC-Switches" text="Multi-ASIC target and interface names">}}
 - {{<link url="Upgrading-Cumulus-Linux/#full-resource-mode-issu" text="Full Resource Mode ISSU">}}
+- {{<link url="Installing-a-New-Cumulus-Linux-Image-with-ONIE/#read-only-image-and-layered-root-filesystem" text="New installer with a read-only image and layered root filesystem">}}
 
 ## Release Considerations
 
@@ -52,6 +53,12 @@ If you currently use `apt-get upgrade`, `apt-get dist-upgrade`, or apt-based aut
 - ONIE install for initial deployment.
 - Patching for targeted fixes.
 {{%/notice%}}
+
+<!-- REVIEW: The new installer spec (5.20) says there is no in-place path from 5.19 or earlier to 5.20 (ONIE install only), that neither apt nor A/B upgrade crosses the layout change, and that cl-image-upgrade refuses on the new layout. The Upgrade Requirements section above still lists optimized image upgrade from 5.17 and 5.18 to 5.20 (and omits 5.19). Resolve with engineering and update Upgrade Requirements, Upgrading-Cumulus-Linux.md, and this section. Delete this comment before publishing. -->
+
+### New Installer and Disk Layout
+
+Cumulus Linux 5.20 uses a new installer and disk layout. There is no in-place upgrade path from Cumulus Linux 5.19 or earlier; use an {{<link url="Upgrading-Cumulus-Linux/#onie-image-upgrade" text="ONIE install">}} (`onie-install -a -i <image> -t <startup.yaml>`) to upgrade. Until A/B upgrade is available on the new layout, every version change on a 5.20 switch is an ONIE install. The first boot after an install updates the ASIC firmware, and the management interface and SSH are not available until the update completes. Refer to {{<link url="Installing-a-New-Cumulus-Linux-Image-with-ONIE/#read-only-image-and-layered-root-filesystem" text="Read-Only Image and Layered Root Filesystem">}}.
 
 ### Spectrum-6 BMC Requirements
 

@@ -123,6 +123,8 @@ cumulus@switch:~$ nv action generate system tech-support
 
 ## Optimized Image Upgrade
 
+<!-- REVIEW: The new installer spec (5.20) says cl-image-upgrade refuses to run on the 5.20 disk layout and points to onie-install, and that no in-place path crosses from 5.19 or earlier to 5.20. This section (two CL-SYSTEM partitions, upgrade to 5.20 from 5.17 and 5.18 with ISSU) conflicts with that. Not rewritten because the spec is an initial draft and the conflict needs engineering confirmation; see also Whats-New/_index.md. Delete this comment before publishing. -->
+
 Optimized image upgrade uses two partitions to upgrade the image with just one reboot cycle. With two partitions on the switch, the current image boots from one partition, from which the image upgrade triggers. After detecting the running partition and checking if the second partition is available for installation, optimized upgrade starts to stage the installation in the second partition (copying the image, preparing the partition, unpacking the new image, and tuning and finalizing the new partition for the new image). The subsequent boot occurs from the second partition.
 
   - You can only use optimized image upgrade on a switch with a 30GB <span class="a-tooltip">[SSD](## "Solid state drive")</span> or larger to accommodate the second partition required for upgrade. To validate the size of the SSD, run the `sudo blockdev --getsize64 /dev/sda` command. As an alternative, run the `sudo blkid` command and confirm the `CL-SYSTEM-2` partition exists on the switch to support optimized upgrade.

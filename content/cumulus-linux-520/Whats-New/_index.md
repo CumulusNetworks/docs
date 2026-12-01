@@ -22,6 +22,7 @@ For a list of approved product releases, refer to the {{<exlink url="https://doc
 
 - {{<link url="Bidirectional-Forwarding-Detection-BFD/#interface-bfd" text="Interface BFD">}} (Beta)
 - {{<link url="Quality-of-Service/#multiple-lossless-priority-groups" text="Multiple lossless priority groups">}}
+- {{<link url="BMC/#switch-and-bmc-network-connection" text="Updated link-local addresses for the switch and BMC connection">}}
 
 ## Release Considerations
 

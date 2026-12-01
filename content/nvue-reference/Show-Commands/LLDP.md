@@ -428,7 +428,7 @@ ingress-policy  disabled     enabled
 Shows <span class="a-tooltip">[LLDP](## "Link Layer Discovery Protocol")</span> information such as the speed, type, remote host, and remote port for all configured interfaces.
 
 {{%notice note%}}
-In the `nv show interface lldp` command, `lldp` is a named view applied to the interface collection. The command is equivalent to `nv show interface --view lldp`. In the `nv show interface <interface-id> lldp` command, `lldp` is a child object under the selected interface. These commands are not the same query at different scopes and can return different fields and output structures. Refer to {{<link url="https://docs.nvidia.com/networking-ethernet-software/cumulus-linux/System-Configuration/NVIDIA-User-Experience-NVUE/NVUE-CLI/#named-views-positional-view-shorthand-and-object-paths" text="Named Views, Positional View Shorthand, and Object Paths">}}.
+In the `nv show interface lldp` command, `lldp` is a named view applied to the interface collection. The command is equivalent to `nv show interface --view lldp`. In the `nv show interface <interface-id> lldp` command, `lldp` is a child object under the selected interface. These commands are not the same query at different scopes and can return different fields and output structures.
 {{%/notice%}}
 
 ### Version History

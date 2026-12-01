@@ -25,6 +25,7 @@ For a list of approved product releases, refer to the {{<exlink url="https://doc
 - {{<link url="BMC/#switch-and-bmc-network-connection" text="Updated link-local addresses for the switch and BMC connection">}}
 - {{<link url="Multi-ASIC-Switches" text="Multi-ASIC target and interface names">}}
 - {{<link url="Upgrading-Cumulus-Linux/#full-resource-mode-issu" text="Full Resource Mode ISSU">}}
+- {{<link url="Bonding-Link-Aggregation/#lacp-independent-control" text="LACP independent control on bond members">}}
 - {{<link url="Installing-a-New-Cumulus-Linux-Image-with-ONIE/#read-only-image-and-layered-root-filesystem" text="New installer with a read-only image and layered root filesystem">}}
 
 ## Release Considerations

@@ -258,7 +258,9 @@ The following features are not supported during warm reboot:
 
 To manage switch resource allocation, you can configure the resource mode to be either `half` or `full`. By default, the resource mode is `full`.
 
-Warm reboot and hitless ISSU-based software upgrade require the resource mode to be `half`.
+<!-- REVIEW: This sentence conflicted with the Full Resource Mode ISSU section on the Upgrading Cumulus Linux page and with the spec. I limited the half resource requirement to Spectrum-3 and earlier and pointed to the full resource section for Spectrum-4 and later. The statement that half resource mode selects the legacy ISSU on Spectrum-4 and later is inferred; confirm. Delete this comment before publishing. -->
+
+On Spectrum-3 and earlier switches, warm reboot and hitless ISSU-based software upgrade require the resource mode to be `half`. On Spectrum-4 and later switches, the default `full` resource mode supports warm reboot with {{<link url="Upgrading-Cumulus-Linux/#full-resource-mode-issu" text="full resource mode ISSU">}}. To use half resource mode ISSU on a Spectrum-4 or later switch, set the resource mode to `half`.
 
 The following example sets the switch resource mode to `half`:
 
@@ -310,6 +312,12 @@ If the switch has connected hosts configured with ARP timeout values shorter tha
 During the warm boot window, the switch does not learn new MAC addresses in hardware. The switch does not learn a MAC address that reaches it for the first time during this window, such as a host that comes online or moves to a different port, until the warm boot completes. The switch preserves MAC addresses it learned before the warm boot.
 
 After the warm boot completes, hardware MAC learning resumes. If traffic is still flowing from the affected hosts, the switch learns their MAC addresses at that point; you do not need to take any action.
+
+### Port State Changes
+
+<!-- REVIEW: The spec says that during full resource ISSU, switchd caches link (carrier) events from the kernel and hardware and programs them in hardware when ISSU ends. It does not say whether this applies to the legacy half resource warm reboot, so I limited it to full resource mode. Confirm. Delete this comment before publishing. -->
+
+During a warm reboot in full resource mode, the switch records link state changes that it receives, but does not program them in hardware until the warm reboot completes. After the warm reboot completes, the switch applies the recorded port state changes; you do not need to take any action.
 
 ### Static Routes
 

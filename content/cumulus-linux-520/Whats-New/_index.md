@@ -20,6 +20,10 @@ For a list of approved product releases, refer to the {{<exlink url="https://doc
 
 ### New Features and Enhancements
 
+- {{<link url="Bidirectional-Forwarding-Detection-BFD/#interface-bfd" text="Interface BFD">}} (Beta)
+- {{<link url="Quality-of-Service/#multiple-lossless-priority-groups" text="Multiple lossless priority groups">}}
+- {{<link url="BMC/#switch-and-bmc-network-connection" text="Updated link-local addresses for the switch and BMC connection">}}
+
 ## Release Considerations
 
 Before you upgrade to Cumulus Linux 5.20, review the following considerations.
@@ -90,6 +94,12 @@ To prevent Cumulus Linux from overwriting manual changes to the Linux configurat
 ### DHCP Lease with the host-name Option
 
 When a Cumulus Linux switch with NVUE enabled receives a DHCP lease containing the host-name option, it ignores the received hostname and does not apply it. For details, see this [knowledge base article]({{<ref "/knowledge-base/Configuration-and-Usage/Administration/Hostname-Option-Received-From-DHCP-Ignored" >}}).
+
+### IPv6 Static Routes with a Link-Local Next Hop
+
+In Cumulus Linux 5.20 and later, an IPv6 static route with a link-local (fe80::/10) next hop must specify an interface, in both NVUE and FRR. In earlier releases, such a route without an interface can install through an arbitrary interface and drop traffic.
+
+When you upgrade to Cumulus Linux 5.20, NVUE removes link-local next hops that do not specify an interface, and also removes any route that has no next hop left. To keep these routes, add the interface to the next hop before you upgrade, or add the routes again with an interface after the upgrade. For more information, refer to {{<link url="Static-Routing/#ipv6-static-routes-with-a-link-local-next-hop" text="Static Routing">}}.
 
 ### NVUE Commands After Upgrade
 

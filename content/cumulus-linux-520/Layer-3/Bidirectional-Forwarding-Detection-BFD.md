@@ -293,6 +293,166 @@ Showing BFD monitored static routes:
 - BFD operates in single hop mode by default. You must configure `multi-hop enabled` to use BFD for multihop next-hop tracking through static routes.
 {{%/notice%}}
 
+### Interface BFD
+
+{{%notice note%}}
+Interface BFD is a Beta feature.
+{{%/notice%}}
+
+Interface BFD, also called clientless BFD, creates a BFD session directly on an interface, without a routing protocol client such as BGP or OSPF to request the session. Use Interface BFD to detect an interface that has a link but cannot forward traffic, or that fails in only one direction. Link-state detection does not catch these failures.
+
+In a Spectrum-X Multiplane deployment, each SuperNIC connects to multiple leaf switches, one for each plane, and you run one Interface BFD session for each plane. When the session goes down, the switch treats the interface as layer 3 down and removes the connected route. If you configure {{<link url="Optional-BGP-Configuration/#bgp-unreachability-safi" text="BGP unreachability SAFI">}}, the switch also advertises the connected prefix as unreachable, so the fabric stops sending traffic into that plane. When the session comes up, the switch reverses these actions.
+
+Interface BFD complements BFD with BGP, OSPF, PIM, and static routes. Interface BFD and a protocol client can share one session to the same peer. Removing the Interface BFD configuration does not disrupt a session that a protocol client still uses. If both set timers on a shared session, the most recently applied timers take effect.
+
+Before you configure Interface BFD:
+- {{<link url="#enable-bfd" text="Enable BFD">}} globally. Interface BFD configuration takes effect only while BFD is enabled globally.
+- Optionally, {{<link url="#configure-a-bfd-profile" text="configure a BFD profile">}}. The profile must exist before you attach it to the interface. Without a profile, sessions use a transmit interval of 300 milliseconds, a receive interval of 300 milliseconds, and a detection multiplier of 3. You cannot set timers for an individual interface; to use different timers on different interfaces, attach different profiles.
+
+{{%notice note%}}
+- Interface BFD supports single hop sessions only. The peer must be directly connected.
+- Interface BFD does not support an IPv6 link-local address as the peer address.
+- If you remove an address from an interface that stays up, the switch disables the sessions that use that address and enables them again when you add the address back.
+- When an interface goes down, the switch disables configured and unsolicited sessions and enables them again when the interface comes up. For auto-discovered sessions, the switch releases the session and derives the peer again when the interface and address are available.
+- A passive session recovers after an interface flap only if the remote peer resumes sending BFD packets. If the remote peer already tore down its session, neither side starts a new one and the session does not recover on its own.
+{{%/notice%}}
+
+#### Select the Peer
+
+Interface BFD supports three ways to select the peer.
+
+| Method | How the switch selects the peer | Session mode |
+| ------ | ------------------------------- | ------------ |
+| Configured address | You configure the peer address with the `address` option. | Active. A profile with passive mode enabled makes the session passive. |
+| `peer-discovery auto` | The switch derives the peer from an IPv4 /30 or /31 subnet, or an IPv6 /127 subnet, on the interface. If the interface has more than one candidate for an address family, the switch does not select a peer for that family. | Active. A profile with passive mode enabled makes the session passive. |
+| `peer-discovery unsolicited` | You configure no peer address. The switch waits for a remote peer to start BFD, then creates a session for the first acceptable single hop BFD control packet it receives, as described in {{<exlink url="https://datatracker.ietf.org/doc/html/rfc9468" text="RFC 9468">}}. | Always passive, regardless of the profile. |
+
+- Peer discovery is disabled by default. Creating an Interface BFD peer does not enable unsolicited discovery; you must configure `peer-discovery unsolicited`.
+- A configured address takes precedence over a discovered peer of the same address family. Discovery stays available for the other address family.
+- If you enable peer discovery, the peer address is optional.
+- An enabled peer with no address and no peer discovery creates no session.
+- An unsolicited session does not time out. After the session goes down, the switch retains it, shows it in the BFD session output, and stops sending packets. A new acceptable peer of the same address family, a configured address, a change to the discovery mode, or removal of the peer configuration replaces or releases the session.
+
+#### Configure Interface BFD
+
+The following example creates a profile called PLANE, then configures Interface BFD on swp1 in the default VRF with the profile, the peer address 10.1.10.0, and the local address 10.1.10.1.
+
+{{< tabs "TabID920 ">}}
+{{< tab "NVUE Commands ">}}
+
+To configure Interface BFD, run the `nv set vrf <vrf-id> router bfd peer <interface-id>` commands:
+
+```
+cumulus@switch:~$ nv set router bfd state enabled
+cumulus@switch:~$ nv set router bfd profile PLANE min-tx-interval 100
+cumulus@switch:~$ nv set router bfd profile PLANE min-rx-interval 100
+cumulus@switch:~$ nv set router bfd profile PLANE detect-multiplier 3
+cumulus@switch:~$ nv set vrf default router bfd peer swp1 profile PLANE
+cumulus@switch:~$ nv set vrf default router bfd peer swp1 address 10.1.10.0 local-address 10.1.10.1
+cumulus@switch:~$ nv config apply
+```
+
+The Interface BFD peer is enabled by default. To disable the peer without removing its configuration, run the `nv set vrf <vrf-id> router bfd peer <interface-id> state disabled` command. To enable the peer again, run the `nv set vrf <vrf-id> router bfd peer <interface-id> state enabled` command.
+
+{{< /tab >}}
+{{< tab "vtysh Commands ">}}
+
+```
+cumulus@switch:~$ sudo vtysh
+...
+switch# configure terminal
+switch(config)# bfd
+switch(config-bfd)# peer swp1
+switch(config-bfd-peer)# profile PLANE
+switch(config-bfd-peer)# address 10.1.10.0 local-address 10.1.10.1
+switch(config-bfd-peer)# end
+switch# write memory
+switch# exit
+```
+
+{{< /tab >}}
+{{< /tabs >}}
+
+To use peer discovery instead of a configured address, set the `peer-discovery` option. The following example configures automatic discovery on swp2 in the default VRF and unsolicited discovery on swp3 in the RED VRF:
+
+{{< tabs "TabID921 ">}}
+{{< tab "NVUE Commands ">}}
+
+```
+cumulus@switch:~$ nv set vrf default router bfd peer swp2 peer-discovery auto
+cumulus@switch:~$ nv set vrf RED router bfd peer swp3 peer-discovery unsolicited
+cumulus@switch:~$ nv config apply
+```
+
+{{< /tab >}}
+{{< tab "vtysh Commands ">}}
+
+```
+cumulus@switch:~$ sudo vtysh
+...
+switch# configure terminal
+switch(config)# bfd
+switch(config-bfd)# peer swp2
+switch(config-bfd-peer)# peer-discovery auto
+switch(config-bfd-peer)# exit
+switch(config-bfd)# peer swp3 vrf RED
+switch(config-bfd-peer)# peer-discovery unsolicited
+switch(config-bfd-peer)# end
+switch# write memory
+switch# exit
+```
+
+{{< /tab >}}
+{{< /tabs >}}
+
+To remove Interface BFD configuration, run the `nv unset` commands:
+
+```
+cumulus@switch:~$ nv unset vrf default router bfd peer swp1 address 10.1.10.0 local-address
+cumulus@switch:~$ nv unset vrf default router bfd peer swp1 address 10.1.10.0
+cumulus@switch:~$ nv unset vrf default router bfd peer swp2 peer-discovery
+cumulus@switch:~$ nv unset vrf default router bfd peer swp1
+cumulus@switch:~$ nv config apply
+```
+
+The first command removes only the local address and keeps the peer address. The second command removes the peer address. The last command removes the Interface BFD configuration for the interface.
+
+#### Configure Strict Mode
+
+<!-- REVIEW: The spec does not say whether strict mode affects interfaces that have no Interface BFD session. I limited the description to interfaces with a session. Confirm with the feature owner. The NVUE option name interface-l3-wait-for-bfd comes from the NVUE table, and the vtysh form interface-bfd strict-mode from the vtysh table; the node for the vtysh command is not stated. Delete this comment before publishing. -->
+
+By default, the switch uses loose mode so that when an interface that has an Interface BFD session comes up, the switch treats the interface as layer 3 up without waiting for BFD. In strict mode, the switch keeps the interface layer 3 down until the BFD session comes up. Strict mode prevents the switch from restoring the connected route and withdrawing the unreachable advertisement before the interface can forward traffic. In both modes, a BFD session that goes down, or a link that goes down, makes the interface layer 3 down.
+
+Strict mode is a global setting. To enable strict mode:
+
+{{< tabs "TabID922 ">}}
+{{< tab "NVUE Commands ">}}
+
+```
+cumulus@switch:~$ nv set router bfd interface-l3-wait-for-bfd enabled
+cumulus@switch:~$ nv config apply
+```
+
+To return to loose mode, run the `nv set router bfd interface-l3-wait-for-bfd disabled` command.
+
+{{< /tab >}}
+{{< tab "vtysh Commands ">}}
+
+```
+cumulus@switch:~$ sudo vtysh
+...
+switch# configure terminal
+switch(config)# interface-bfd strict-mode
+switch(config)# end
+switch# write memory
+switch# exit
+```
+
+{{< /tab >}}
+{{< /tabs >}}
+
+To show Interface BFD configuration and sessions, see {{<link url="#show-interface-bfd" text="Show Interface BFD">}}.
+
 <!--
 ## Echo Function
 
@@ -918,12 +1078,21 @@ cumulus@switch:~$ nv show vrf default router static 10.10.10.101/32 via 10.0.1.0
 profile               BFD1
 ```
 
-## Related Information
+### Show Interface BFD
 
-- {{<exlink url="https://tools.ietf.org/html/rfc5880" text="RFC 5880 - Bidirectional Forwarding Detection">}}
-- {{<exlink url="https://tools.ietf.org/html/rfc5881" text="RFC 5881 - BFD for IPv4 and IPv6 (Single Hop)">}}
-- {{<exlink url="https://tools.ietf.org/html/rfc5882" text="RFC 5882 - Generic Application of BFD">}}
-- {{<exlink url="https://tools.ietf.org/html/rfc5883" text="RFC 5883 - Bidirectional Forwarding Detection (BFD) for Multihop Paths">}}
+To show the Interface BFD configuration for an interface, run the `nv show vrf <vrf-id> router bfd peer <interface-id>` command.
+
+Interface BFD sessions appear in the `nv show vrf <vrf-id> router bfd peers` output with the following fields:
+
+| Field | Description |
+| ----- | ----------- |
+| `config-type` | How the switch created the session. Sessions that Interface BFD creates show `interface-bfd`. The other values are `static`, `dynamic`, and `unknown`. |
+| `session-owners` | The owners of the session: `interface-bfd`, `protocol-client`, and `static-config`. A session that Interface BFD shares with a protocol client lists both owners. |
+| `peer-selection` | How the switch selected the peer: `configured`, `auto`, or `unsolicited`. |
+
+To show whether strict mode is enabled, run the `nv show router bfd interface-l3-wait-for-bfd` command.
+
+To show the layer 3 operational state of an interface, run the vtysh `show interface <interface-id>` command.
 
 <!--
 ## BFD Multihop Routed Paths

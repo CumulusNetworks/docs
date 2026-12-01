@@ -267,6 +267,48 @@ part-number      NVIDIA
 actual-firmware  02.00.0048.0000_n05
 ```
 
+## Switch and BMC Network Connection
+
+{{%notice note%}}
+This section applies to the SN5800-LD, SN5810-LD, SN6600, SN6600-LD, SN6800-LD, and SN6810-LD switches.
+{{%/notice%}}
+
+Cumulus Linux communicates with the BMC over an internal Ethernet over USB link named `usb0`. Cumulus Linux uses this link when you run NVUE commands that manage the BMC, such as `nv show platform firmware` and `nv action install platform firmware BMC`, and when `cl-support` collects BMC information. In Cumulus Linux 5.20 and later, `usb0` uses addresses from the 169.254.100.0/30 block instead of the 169.254.0.0/24 range that other features also use.
+
+| | Previous address | Current address |
+| - | ---------------- | --------------- |
+| Switch (`usb0`) | 169.254.0.2/24 | 169.254.100.2/30 |
+| BMC | 169.254.0.1/16 | 169.254.100.1/30 |
+
+The BMC address depends on the BMC firmware version. BMC firmware that includes the new addressing uses 169.254.100.1/30; earlier BMC firmware keeps 169.254.0.1/16. To work with either, Cumulus Linux assigns both of the following addresses to `usb0`:
+- 169.254.100.2/30 as the primary address.
+- 169.254.0.2/24 as a secondary address.
+
+<!-- TODO: capture `ip -4 addr show usb0` output on a switch and paste here -->
+
+To show the `usb0` addresses, run the `ip -4 addr show usb0` command.
+
+The following table shows which combinations of Cumulus Linux release and BMC firmware work.
+
+| Cumulus Linux | BMC firmware | Result |
+| ------------- | ------------ | ------ |
+| 5.18 and earlier | Previous address | Works. |
+| 5.18 and earlier | New address | Not supported. |
+| 5.19 and later | Previous address | Works through 169.254.0.1. |
+| 5.19 and later | New address | Works through 169.254.100.1. |
+
+{{%notice warning%}}
+If you run Cumulus Linux 5.19 or earlier with BMC firmware that uses the new address, the switch cannot reach the BMC over `usb0`. This also stops the NVUE commands that upgrade the BMC firmware. To restore access, run the `sudo ip addr add 169.254.100.2/30 dev usb0` command.
+{{%/notice%}}
+
+Cumulus Linux selects the BMC address automatically. It tries 169.254.100.1, then 169.254.0.1, and uses the first address that answers. To use a specific address, set `BMC_HOST` in the `/etc/cumulus/bmc.conf` file or pass the `--host` option to the `bmc-cli` command. If no address answers, the error message lists the addresses that Cumulus Linux tried, so you can tell an address mismatch from an unreachable BMC.
+
+If the `/etc/cumulus/bmc.conf` file on your switch sets `BMC_HOST` to the previous address, 169.254.0.1, the Cumulus Linux upgrade migrates the setting so that Cumulus Linux selects the address automatically.
+
+{{%notice note%}}
+Update scripts, automation, and documentation that use 169.254.0.1 or 169.254.0.2 to reach the BMC or the switch end of the `usb0` link. Use 169.254.100.1 and 169.254.100.2 instead. A later Cumulus Linux release removes the previous addresses.
+{{%/notice%}}
+
 ## Liquid Cooling Leakage
 
 Liquid-cooled NVIDIA switches contain leakage sensors that detect coolant leaks. These sensors are critical for data center safety as an undetected leak can cause equipment damage, fire risk, or unplanned downtime.

@@ -2900,6 +2900,372 @@ exit-address-family
 {{< /tab >}}
 {{< /tabs >}}
 
+### Layer 2 EVPN with External Routing and an IPv6 VTEP Address
+
+<!-- REVIEW: Unverified example. No source spec exists. I built it from the IPv4 example above and the IPv6 VTEP limitations on the EVPN page, then removed MLAG because IPv6 VTEP does not support it. The IPv6 underlay BGP commands (ipv6-unicast peer-group activation and redistribute connected), the vtysh sequences, the /etc/network/interfaces stanzas, and the addresses need validation on switches by Chirag Shah and Rukesh D. I omitted ARP and ND suppression and the VLAN interfaces to keep the example compact. Delete this comment before publishing. -->
+
+The following example configures a layer 2 extension between racks with an IPv6 VTEP address. Inter-VXLAN routed traffic routes between VXLANs on an external device.
+
+- BGP unnumbered with IPv6 unicast is in the underlay (configured on all leafs and spines). The leafs and the border leaf advertise their IPv6 loopback addresses, which are the VTEP addresses.
+- EVPN runs over the same BGP sessions as the underlay.
+- Server gateways are outside the VXLAN fabric. The external gateway connects to border01.
+- The example does not use MLAG because EVPN VXLAN IPv6 VTEP does not support it.
+
+{{< tabs "TabID9701 ">}}
+{{< tab "NVUE Commands ">}}
+
+{{< tabs "TabID9702 ">}}
+{{< tab "leaf01 ">}}
+
+```
+cumulus@leaf01:~$ nv set interface lo ip address 2001:db8:10:10::1/128
+cumulus@leaf01:~$ nv set interface swp1-2,swp51-52
+cumulus@leaf01:~$ nv set interface swp1 bridge domain br_default access 10
+cumulus@leaf01:~$ nv set interface swp2 bridge domain br_default access 20
+cumulus@leaf01:~$ nv set bridge domain br_default vlan 10,20
+cumulus@leaf01:~$ nv set bridge domain br_default vlan 10 vni 10
+cumulus@leaf01:~$ nv set bridge domain br_default vlan 20 vni 20
+cumulus@leaf01:~$ nv set nve vxlan source address 2001:db8:10:10::1
+cumulus@leaf01:~$ nv set evpn state enabled
+cumulus@leaf01:~$ nv set router bgp autonomous-system 65101
+cumulus@leaf01:~$ nv set router bgp router-id 10.10.10.1
+cumulus@leaf01:~$ nv set vrf default router bgp peer-group underlay remote-as external
+cumulus@leaf01:~$ nv set vrf default router bgp neighbor swp51 peer-group underlay
+cumulus@leaf01:~$ nv set vrf default router bgp neighbor swp52 peer-group underlay
+cumulus@leaf01:~$ nv set vrf default router bgp peer-group underlay address-family ipv6-unicast state enabled
+cumulus@leaf01:~$ nv set vrf default router bgp peer-group underlay address-family l2vpn-evpn state enabled
+cumulus@leaf01:~$ nv set vrf default router bgp address-family ipv6-unicast redistribute connected
+cumulus@leaf01:~$ nv config apply
+```
+
+{{< /tab >}}
+{{< tab "leaf02 ">}}
+
+```
+cumulus@leaf02:~$ nv set interface lo ip address 2001:db8:10:10::2/128
+cumulus@leaf02:~$ nv set interface swp1-2,swp51-52
+cumulus@leaf02:~$ nv set interface swp1 bridge domain br_default access 10
+cumulus@leaf02:~$ nv set interface swp2 bridge domain br_default access 20
+cumulus@leaf02:~$ nv set bridge domain br_default vlan 10,20
+cumulus@leaf02:~$ nv set bridge domain br_default vlan 10 vni 10
+cumulus@leaf02:~$ nv set bridge domain br_default vlan 20 vni 20
+cumulus@leaf02:~$ nv set nve vxlan source address 2001:db8:10:10::2
+cumulus@leaf02:~$ nv set evpn state enabled
+cumulus@leaf02:~$ nv set router bgp autonomous-system 65102
+cumulus@leaf02:~$ nv set router bgp router-id 10.10.10.2
+cumulus@leaf02:~$ nv set vrf default router bgp peer-group underlay remote-as external
+cumulus@leaf02:~$ nv set vrf default router bgp neighbor swp51 peer-group underlay
+cumulus@leaf02:~$ nv set vrf default router bgp neighbor swp52 peer-group underlay
+cumulus@leaf02:~$ nv set vrf default router bgp peer-group underlay address-family ipv6-unicast state enabled
+cumulus@leaf02:~$ nv set vrf default router bgp peer-group underlay address-family l2vpn-evpn state enabled
+cumulus@leaf02:~$ nv set vrf default router bgp address-family ipv6-unicast redistribute connected
+cumulus@leaf02:~$ nv config apply
+```
+
+{{< /tab >}}
+{{< tab "spine01 ">}}
+
+```
+cumulus@spine01:~$ nv set interface lo ip address 2001:db8:10:10::101/128
+cumulus@spine01:~$ nv set interface swp1-3
+cumulus@spine01:~$ nv set router bgp autonomous-system 65199
+cumulus@spine01:~$ nv set router bgp router-id 10.10.10.101
+cumulus@spine01:~$ nv set vrf default router bgp peer-group underlay remote-as external
+cumulus@spine01:~$ nv set vrf default router bgp path-selection multipath aspath-ignore enabled
+cumulus@spine01:~$ nv set vrf default router bgp neighbor swp1 peer-group underlay
+cumulus@spine01:~$ nv set vrf default router bgp neighbor swp2 peer-group underlay
+cumulus@spine01:~$ nv set vrf default router bgp neighbor swp3 peer-group underlay
+cumulus@spine01:~$ nv set vrf default router bgp peer-group underlay address-family ipv6-unicast state enabled
+cumulus@spine01:~$ nv set vrf default router bgp address-family l2vpn-evpn state enabled
+cumulus@spine01:~$ nv set vrf default router bgp peer-group underlay address-family l2vpn-evpn state enabled
+cumulus@spine01:~$ nv set vrf default router bgp address-family ipv6-unicast redistribute connected
+cumulus@spine01:~$ nv config apply
+```
+
+{{< /tab >}}
+{{< tab "border01 ">}}
+
+```
+cumulus@border01:~$ nv set interface lo ip address 2001:db8:10:10::63/128
+cumulus@border01:~$ nv set interface swp3,swp51
+cumulus@border01:~$ nv set interface swp3 bridge domain br_default vlan 10,20
+cumulus@border01:~$ nv set bridge domain br_default vlan 10,20
+cumulus@border01:~$ nv set bridge domain br_default vlan 10 vni 10
+cumulus@border01:~$ nv set bridge domain br_default vlan 20 vni 20
+cumulus@border01:~$ nv set nve vxlan source address 2001:db8:10:10::63
+cumulus@border01:~$ nv set evpn state enabled
+cumulus@border01:~$ nv set router bgp autonomous-system 65253
+cumulus@border01:~$ nv set router bgp router-id 10.10.10.63
+cumulus@border01:~$ nv set vrf default router bgp peer-group underlay remote-as external
+cumulus@border01:~$ nv set vrf default router bgp neighbor swp51 peer-group underlay
+cumulus@border01:~$ nv set vrf default router bgp peer-group underlay address-family ipv6-unicast state enabled
+cumulus@border01:~$ nv set vrf default router bgp peer-group underlay address-family l2vpn-evpn state enabled
+cumulus@border01:~$ nv set vrf default router bgp address-family ipv6-unicast redistribute connected
+cumulus@border01:~$ nv config apply
+```
+
+{{< /tab >}}
+{{< /tabs >}}
+
+{{< /tab >}}
+{{< tab "Linux and vtysh Commands ">}}
+
+{{< tabs "TabID9703 ">}}
+{{< tab "leaf01 ">}}
+
+Edit the `/etc/network/interfaces` file, then run the `ifreload -a` command.
+
+```
+cumulus@leaf01:~$ sudo nano /etc/network/interfaces
+...
+auto lo
+iface lo inet loopback
+    address 2001:db8:10:10::1/128
+    vxlan-local-tunnelip 2001:db8:10:10::1
+
+auto swp1
+iface swp1
+    bridge-access 10
+
+auto swp2
+iface swp2
+    bridge-access 20
+
+auto swp51
+iface swp51
+
+auto swp52
+iface swp52
+
+auto vxlan48
+iface vxlan48
+    bridge-vlan-vni-map 10=10 20=20
+    bridge-vids 10 20
+    bridge-learning off
+
+auto br_default
+iface br_default
+    bridge-ports swp1 swp2 vxlan48
+    bridge-vlan-aware yes
+    bridge-vids 10 20
+    bridge-pvid 1
+```
+
+```
+cumulus@leaf01:~$ ifreload -a
+```
+
+Configure BGP and EVPN with vtysh commands:
+
+```
+cumulus@leaf01:~$ sudo vtysh
+leaf01# configure terminal
+leaf01(config)# router bgp 65101
+leaf01(config-router)# bgp router-id 10.10.10.1
+leaf01(config-router)# neighbor underlay peer-group
+leaf01(config-router)# neighbor underlay remote-as external
+leaf01(config-router)# neighbor swp51 interface peer-group underlay
+leaf01(config-router)# neighbor swp52 interface peer-group underlay
+leaf01(config-router)# address-family ipv6 unicast
+leaf01(config-router-af)# redistribute connected
+leaf01(config-router-af)# neighbor underlay activate
+leaf01(config-router-af)# exit-address-family
+leaf01(config-router)# address-family l2vpn evpn
+leaf01(config-router-af)# neighbor underlay activate
+leaf01(config-router-af)# advertise-all-vni
+leaf01(config-router-af)# end
+leaf01# write memory
+leaf01# exit
+cumulus@leaf01:~$
+```
+
+{{< /tab >}}
+{{< tab "leaf02 ">}}
+
+Edit the `/etc/network/interfaces` file, then run the `ifreload -a` command.
+
+```
+cumulus@leaf02:~$ sudo nano /etc/network/interfaces
+...
+auto lo
+iface lo inet loopback
+    address 2001:db8:10:10::2/128
+    vxlan-local-tunnelip 2001:db8:10:10::2
+
+auto swp1
+iface swp1
+    bridge-access 10
+
+auto swp2
+iface swp2
+    bridge-access 20
+
+auto swp51
+iface swp51
+
+auto swp52
+iface swp52
+
+auto vxlan48
+iface vxlan48
+    bridge-vlan-vni-map 10=10 20=20
+    bridge-vids 10 20
+    bridge-learning off
+
+auto br_default
+iface br_default
+    bridge-ports swp1 swp2 vxlan48
+    bridge-vlan-aware yes
+    bridge-vids 10 20
+    bridge-pvid 1
+```
+
+```
+cumulus@leaf02:~$ ifreload -a
+```
+
+Configure BGP and EVPN with vtysh commands:
+
+```
+cumulus@leaf02:~$ sudo vtysh
+leaf02# configure terminal
+leaf02(config)# router bgp 65102
+leaf02(config-router)# bgp router-id 10.10.10.2
+leaf02(config-router)# neighbor underlay peer-group
+leaf02(config-router)# neighbor underlay remote-as external
+leaf02(config-router)# neighbor swp51 interface peer-group underlay
+leaf02(config-router)# neighbor swp52 interface peer-group underlay
+leaf02(config-router)# address-family ipv6 unicast
+leaf02(config-router-af)# redistribute connected
+leaf02(config-router-af)# neighbor underlay activate
+leaf02(config-router-af)# exit-address-family
+leaf02(config-router)# address-family l2vpn evpn
+leaf02(config-router-af)# neighbor underlay activate
+leaf02(config-router-af)# advertise-all-vni
+leaf02(config-router-af)# end
+leaf02# write memory
+leaf02# exit
+cumulus@leaf02:~$
+```
+
+{{< /tab >}}
+{{< tab "spine01 ">}}
+
+Edit the `/etc/network/interfaces` file, then run the `ifreload -a` command.
+
+```
+cumulus@spine01:~$ sudo nano /etc/network/interfaces
+...
+auto lo
+iface lo inet loopback
+    address 2001:db8:10:10::101/128
+
+auto swp1
+iface swp1
+
+auto swp2
+iface swp2
+
+auto swp3
+iface swp3
+```
+
+```
+cumulus@spine01:~$ ifreload -a
+```
+
+Configure BGP and EVPN with vtysh commands:
+
+```
+cumulus@spine01:~$ sudo vtysh
+spine01# configure terminal
+spine01(config)# router bgp 65199
+spine01(config-router)# bgp router-id 10.10.10.101
+spine01(config-router)# bgp bestpath as-path multipath-relax
+spine01(config-router)# neighbor underlay peer-group
+spine01(config-router)# neighbor underlay remote-as external
+spine01(config-router)# neighbor swp1 interface peer-group underlay
+spine01(config-router)# neighbor swp2 interface peer-group underlay
+spine01(config-router)# neighbor swp3 interface peer-group underlay
+spine01(config-router)# address-family ipv6 unicast
+spine01(config-router-af)# redistribute connected
+spine01(config-router-af)# neighbor underlay activate
+spine01(config-router-af)# exit-address-family
+spine01(config-router)# address-family l2vpn evpn
+spine01(config-router-af)# neighbor underlay activate
+spine01(config-router-af)# end
+spine01# write memory
+spine01# exit
+cumulus@spine01:~$
+```
+
+{{< /tab >}}
+{{< tab "border01 ">}}
+
+Edit the `/etc/network/interfaces` file, then run the `ifreload -a` command.
+
+```
+cumulus@border01:~$ sudo nano /etc/network/interfaces
+...
+auto lo
+iface lo inet loopback
+    address 2001:db8:10:10::63/128
+    vxlan-local-tunnelip 2001:db8:10:10::63
+
+auto swp3
+iface swp3
+    bridge-vids 10 20
+
+auto swp51
+iface swp51
+
+auto vxlan48
+iface vxlan48
+    bridge-vlan-vni-map 10=10 20=20
+    bridge-vids 10 20
+    bridge-learning off
+
+auto br_default
+iface br_default
+    bridge-ports swp3 vxlan48
+    bridge-vlan-aware yes
+    bridge-vids 10 20
+    bridge-pvid 1
+```
+
+```
+cumulus@border01:~$ ifreload -a
+```
+
+Configure BGP and EVPN with vtysh commands:
+
+```
+cumulus@border01:~$ sudo vtysh
+border01# configure terminal
+border01(config)# router bgp 65253
+border01(config-router)# bgp router-id 10.10.10.63
+border01(config-router)# neighbor underlay peer-group
+border01(config-router)# neighbor underlay remote-as external
+border01(config-router)# neighbor swp51 interface peer-group underlay
+border01(config-router)# address-family ipv6 unicast
+border01(config-router-af)# redistribute connected
+border01(config-router-af)# neighbor underlay activate
+border01(config-router-af)# exit-address-family
+border01(config-router)# address-family l2vpn evpn
+border01(config-router-af)# neighbor underlay activate
+border01(config-router-af)# advertise-all-vni
+border01(config-router-af)# end
+border01# write memory
+border01# exit
+cumulus@border01:~$
+```
+
+{{< /tab >}}
+{{< /tabs >}}
+
+{{< /tab >}}
+{{< /tabs >}}
+
 ## EVPN Centralized Routing
 
 The following example shows an EVPN centralized routing configuration:
@@ -10620,4 +10986,348 @@ exit-address-family
 
 {{< /tab >}}
 {{< /tabs >}}
+
+### EVPN Symmetric Routing with an IPv6 VTEP Address
+
+<!-- REVIEW: Unverified example. No source spec exists. I built it from the IPv4 symmetric routing example above and the IPv6 VTEP limitations on the EVPN page, then removed MLAG (not supported with IPv6 VTEP), the second VRF, and the border switches to keep it compact. The tenant networks stay IPv4. Confirm that IPv4 tenant routing over an IPv6 VTEP and the L3 VNI are supported, and validate the IPv6 underlay BGP commands, the vtysh sequences, the /etc/network/interfaces stanzas (including the vlan4024_l3 router MAC and VLAN ID), and the addresses on switches (Chirag Shah and Rukesh D). Delete this comment before publishing. -->
+
+The following example shows an EVPN symmetric routing configuration with an IPv6 VTEP address, where:
+- VRF RED is configured on leaf01 and leaf02 for routing between VLAN 10 on leaf01 and VLAN 20 on leaf02 across VNI 4001, the layer 3 VNI.
+- BGP unnumbered with IPv6 unicast is in the underlay (configured on all leafs and spines). The leafs advertise their IPv6 loopback addresses, which are the VTEP addresses.
+- EVPN runs over the same BGP sessions as the underlay.
+- The example does not use MLAG because EVPN VXLAN IPv6 VTEP does not support it.
+
+{{< tabs "TabID9711 ">}}
+{{< tab "NVUE Commands ">}}
+
+{{< tabs "TabID9712 ">}}
+{{< tab "leaf01 ">}}
+
+```
+cumulus@leaf01:~$ nv set interface lo ip address 2001:db8:10:10::1/128
+cumulus@leaf01:~$ nv set interface swp1,swp51-52
+cumulus@leaf01:~$ nv set interface swp1 bridge domain br_default access 10
+cumulus@leaf01:~$ nv set bridge domain br_default vlan 10
+cumulus@leaf01:~$ nv set bridge domain br_default vlan 10 vni 10
+cumulus@leaf01:~$ nv set vrf RED
+cumulus@leaf01:~$ nv set interface vlan10 ip address 10.1.10.1/24
+cumulus@leaf01:~$ nv set interface vlan10 vrf RED
+cumulus@leaf01:~$ nv set vrf RED evpn vni 4001
+cumulus@leaf01:~$ nv set system global anycast-mac 44:38:39:FF:00:01
+cumulus@leaf01:~$ nv set nve vxlan source address 2001:db8:10:10::1
+cumulus@leaf01:~$ nv set evpn state enabled
+cumulus@leaf01:~$ nv set router bgp autonomous-system 65101
+cumulus@leaf01:~$ nv set router bgp router-id 10.10.10.1
+cumulus@leaf01:~$ nv set vrf default router bgp peer-group underlay remote-as external
+cumulus@leaf01:~$ nv set vrf default router bgp neighbor swp51 peer-group underlay
+cumulus@leaf01:~$ nv set vrf default router bgp neighbor swp52 peer-group underlay
+cumulus@leaf01:~$ nv set vrf default router bgp peer-group underlay address-family ipv6-unicast state enabled
+cumulus@leaf01:~$ nv set vrf default router bgp peer-group underlay address-family l2vpn-evpn state enabled
+cumulus@leaf01:~$ nv set vrf default router bgp address-family ipv6-unicast redistribute connected state enabled
+cumulus@leaf01:~$ nv set vrf RED router bgp autonomous-system 65101
+cumulus@leaf01:~$ nv set vrf RED router bgp router-id 10.10.10.1
+cumulus@leaf01:~$ nv set vrf RED router bgp address-family ipv4-unicast redistribute connected state enabled
+cumulus@leaf01:~$ nv set vrf RED router bgp address-family ipv4-unicast route-export to-evpn
+cumulus@leaf01:~$ nv config apply
+```
+
+{{< /tab >}}
+{{< tab "leaf02 ">}}
+
+```
+cumulus@leaf02:~$ nv set interface lo ip address 2001:db8:10:10::2/128
+cumulus@leaf02:~$ nv set interface swp1,swp51-52
+cumulus@leaf02:~$ nv set interface swp1 bridge domain br_default access 20
+cumulus@leaf02:~$ nv set bridge domain br_default vlan 20
+cumulus@leaf02:~$ nv set bridge domain br_default vlan 20 vni 20
+cumulus@leaf02:~$ nv set vrf RED
+cumulus@leaf02:~$ nv set interface vlan20 ip address 10.1.20.1/24
+cumulus@leaf02:~$ nv set interface vlan20 vrf RED
+cumulus@leaf02:~$ nv set vrf RED evpn vni 4001
+cumulus@leaf02:~$ nv set system global anycast-mac 44:38:39:FF:00:02
+cumulus@leaf02:~$ nv set nve vxlan source address 2001:db8:10:10::2
+cumulus@leaf02:~$ nv set evpn state enabled
+cumulus@leaf02:~$ nv set router bgp autonomous-system 65102
+cumulus@leaf02:~$ nv set router bgp router-id 10.10.10.2
+cumulus@leaf02:~$ nv set vrf default router bgp peer-group underlay remote-as external
+cumulus@leaf02:~$ nv set vrf default router bgp neighbor swp51 peer-group underlay
+cumulus@leaf02:~$ nv set vrf default router bgp neighbor swp52 peer-group underlay
+cumulus@leaf02:~$ nv set vrf default router bgp peer-group underlay address-family ipv6-unicast state enabled
+cumulus@leaf02:~$ nv set vrf default router bgp peer-group underlay address-family l2vpn-evpn state enabled
+cumulus@leaf02:~$ nv set vrf default router bgp address-family ipv6-unicast redistribute connected state enabled
+cumulus@leaf02:~$ nv set vrf RED router bgp autonomous-system 65102
+cumulus@leaf02:~$ nv set vrf RED router bgp router-id 10.10.10.2
+cumulus@leaf02:~$ nv set vrf RED router bgp address-family ipv4-unicast redistribute connected state enabled
+cumulus@leaf02:~$ nv set vrf RED router bgp address-family ipv4-unicast route-export to-evpn
+cumulus@leaf02:~$ nv config apply
+```
+
+{{< /tab >}}
+{{< tab "spine01 ">}}
+
+```
+cumulus@spine01:~$ nv set interface lo ip address 2001:db8:10:10::101/128
+cumulus@spine01:~$ nv set interface swp1-2
+cumulus@spine01:~$ nv set router bgp autonomous-system 65199
+cumulus@spine01:~$ nv set router bgp router-id 10.10.10.101
+cumulus@spine01:~$ nv set vrf default router bgp peer-group underlay remote-as external
+cumulus@spine01:~$ nv set vrf default router bgp path-selection multipath aspath-ignore enabled
+cumulus@spine01:~$ nv set vrf default router bgp neighbor swp1 peer-group underlay
+cumulus@spine01:~$ nv set vrf default router bgp neighbor swp2 peer-group underlay
+cumulus@spine01:~$ nv set vrf default router bgp peer-group underlay address-family ipv6-unicast state enabled
+cumulus@spine01:~$ nv set vrf default router bgp address-family l2vpn-evpn state enabled
+cumulus@spine01:~$ nv set vrf default router bgp peer-group underlay address-family l2vpn-evpn state enabled
+cumulus@spine01:~$ nv set vrf default router bgp address-family ipv6-unicast redistribute connected state enabled
+cumulus@spine01:~$ nv config apply
+```
+
+{{< /tab >}}
+{{< /tabs >}}
+
+{{< /tab >}}
+{{< tab "Linux and vtysh Commands ">}}
+
+{{< tabs "TabID9713 ">}}
+{{< tab "leaf01 ">}}
+
+Edit the `/etc/network/interfaces` file, then run the `ifreload -a` command.
+
+```
+cumulus@leaf01:~$ sudo nano /etc/network/interfaces
+...
+auto lo
+iface lo inet loopback
+    address 2001:db8:10:10::1/128
+    vxlan-local-tunnelip 2001:db8:10:10::1
+
+auto RED
+iface RED
+    vrf-table auto
+
+auto swp1
+iface swp1
+    bridge-access 10
+
+auto swp51
+iface swp51
+
+auto swp52
+iface swp52
+
+auto vlan10
+iface vlan10
+    address 10.1.10.1/24
+    vrf RED
+    vlan-raw-device br_default
+    vlan-id 10
+
+auto vlan4024_l3
+iface vlan4024_l3
+    vrf RED
+    vlan-raw-device br_default
+    address-virtual 44:38:39:FF:00:01
+    vlan-id 4024
+
+auto vxlan48
+iface vxlan48
+    bridge-vlan-vni-map 10=10 4024=4001
+    bridge-vids 10 4024
+    bridge-learning off
+
+auto br_default
+iface br_default
+    bridge-ports swp1 vxlan48
+    bridge-vlan-aware yes
+    bridge-vids 10
+    bridge-pvid 1
+```
+
+```
+cumulus@leaf01:~$ ifreload -a
+```
+
+Configure BGP and EVPN with vtysh commands:
+
+```
+cumulus@leaf01:~$ sudo vtysh
+leaf01# configure terminal
+leaf01(config)# vrf RED
+leaf01(config-vrf)# vni 4001
+leaf01(config-vrf)# exit-vrf
+leaf01(config)# router bgp 65101
+leaf01(config-router)# bgp router-id 10.10.10.1
+leaf01(config-router)# neighbor underlay peer-group
+leaf01(config-router)# neighbor underlay remote-as external
+leaf01(config-router)# neighbor swp51 interface peer-group underlay
+leaf01(config-router)# neighbor swp52 interface peer-group underlay
+leaf01(config-router)# address-family ipv6 unicast
+leaf01(config-router-af)# redistribute connected
+leaf01(config-router-af)# neighbor underlay activate
+leaf01(config-router-af)# exit-address-family
+leaf01(config-router)# address-family l2vpn evpn
+leaf01(config-router-af)# neighbor underlay activate
+leaf01(config-router-af)# advertise-all-vni
+leaf01(config-router-af)# exit-address-family
+leaf01(config-router)# exit
+leaf01(config)# router bgp 65101 vrf RED
+leaf01(config-router)# bgp router-id 10.10.10.1
+leaf01(config-router)# address-family ipv4 unicast
+leaf01(config-router-af)# redistribute connected
+leaf01(config-router-af)# exit-address-family
+leaf01(config-router)# address-family l2vpn evpn
+leaf01(config-router-af)# advertise ipv4 unicast
+leaf01(config-router-af)# end
+leaf01# write memory
+leaf01# exit
+cumulus@leaf01:~$
+```
+
+{{< /tab >}}
+{{< tab "leaf02 ">}}
+
+Edit the `/etc/network/interfaces` file, then run the `ifreload -a` command.
+
+```
+cumulus@leaf02:~$ sudo nano /etc/network/interfaces
+...
+auto lo
+iface lo inet loopback
+    address 2001:db8:10:10::2/128
+    vxlan-local-tunnelip 2001:db8:10:10::2
+
+auto RED
+iface RED
+    vrf-table auto
+
+auto swp1
+iface swp1
+    bridge-access 20
+
+auto swp51
+iface swp51
+
+auto swp52
+iface swp52
+
+auto vlan20
+iface vlan20
+    address 10.1.20.1/24
+    vrf RED
+    vlan-raw-device br_default
+    vlan-id 20
+
+auto vlan4024_l3
+iface vlan4024_l3
+    vrf RED
+    vlan-raw-device br_default
+    address-virtual 44:38:39:FF:00:02
+    vlan-id 4024
+
+auto vxlan48
+iface vxlan48
+    bridge-vlan-vni-map 20=20 4024=4001
+    bridge-vids 20 4024
+    bridge-learning off
+
+auto br_default
+iface br_default
+    bridge-ports swp1 vxlan48
+    bridge-vlan-aware yes
+    bridge-vids 20
+    bridge-pvid 1
+```
+
+```
+cumulus@leaf02:~$ ifreload -a
+```
+
+Configure BGP and EVPN with vtysh commands:
+
+```
+cumulus@leaf02:~$ sudo vtysh
+leaf02# configure terminal
+leaf02(config)# vrf RED
+leaf02(config-vrf)# vni 4001
+leaf02(config-vrf)# exit-vrf
+leaf02(config)# router bgp 65102
+leaf02(config-router)# bgp router-id 10.10.10.2
+leaf02(config-router)# neighbor underlay peer-group
+leaf02(config-router)# neighbor underlay remote-as external
+leaf02(config-router)# neighbor swp51 interface peer-group underlay
+leaf02(config-router)# neighbor swp52 interface peer-group underlay
+leaf02(config-router)# address-family ipv6 unicast
+leaf02(config-router-af)# redistribute connected
+leaf02(config-router-af)# neighbor underlay activate
+leaf02(config-router-af)# exit-address-family
+leaf02(config-router)# address-family l2vpn evpn
+leaf02(config-router-af)# neighbor underlay activate
+leaf02(config-router-af)# advertise-all-vni
+leaf02(config-router-af)# exit-address-family
+leaf02(config-router)# exit
+leaf02(config)# router bgp 65102 vrf RED
+leaf02(config-router)# bgp router-id 10.10.10.2
+leaf02(config-router)# address-family ipv4 unicast
+leaf02(config-router-af)# redistribute connected
+leaf02(config-router-af)# exit-address-family
+leaf02(config-router)# address-family l2vpn evpn
+leaf02(config-router-af)# advertise ipv4 unicast
+leaf02(config-router-af)# end
+leaf02# write memory
+leaf02# exit
+cumulus@leaf02:~$
+```
+
+{{< /tab >}}
+{{< tab "spine01 ">}}
+
+Edit the `/etc/network/interfaces` file, then run the `ifreload -a` command.
+
+```
+cumulus@spine01:~$ sudo nano /etc/network/interfaces
+...
+auto lo
+iface lo inet loopback
+    address 2001:db8:10:10::101/128
+
+auto swp1
+iface swp1
+
+auto swp2
+iface swp2
+```
+
+```
+cumulus@spine01:~$ ifreload -a
+```
+
+Configure BGP and EVPN with vtysh commands:
+
+```
+cumulus@spine01:~$ sudo vtysh
+spine01# configure terminal
+spine01(config)# router bgp 65199
+spine01(config-router)# bgp router-id 10.10.10.101
+spine01(config-router)# bgp bestpath as-path multipath-relax
+spine01(config-router)# neighbor underlay peer-group
+spine01(config-router)# neighbor underlay remote-as external
+spine01(config-router)# neighbor swp1 interface peer-group underlay
+spine01(config-router)# neighbor swp2 interface peer-group underlay
+spine01(config-router)# address-family ipv6 unicast
+spine01(config-router-af)# redistribute connected
+spine01(config-router-af)# neighbor underlay activate
+spine01(config-router-af)# exit-address-family
+spine01(config-router)# address-family l2vpn evpn
+spine01(config-router-af)# neighbor underlay activate
+spine01(config-router-af)# end
+spine01# write memory
+spine01# exit
+cumulus@spine01:~$
+```
+
+{{< /tab >}}
+{{< /tabs >}}
+
+{{< /tab >}}
+{{< /tabs >}}
+
 <!-- vale on -->

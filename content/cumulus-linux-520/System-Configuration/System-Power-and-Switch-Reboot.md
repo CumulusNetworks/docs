@@ -258,7 +258,9 @@ The following features are not supported during warm reboot:
 
 To manage switch resource allocation, you can configure the resource mode to be either `half` or `full`. By default, the resource mode is `full`.
 
-Warm reboot and hitless ISSU-based software upgrade require the resource mode to be `half`.
+<!-- REVIEW: This sentence conflicted with the Full Resource Mode ISSU section on the Upgrading Cumulus Linux page and with the spec. I limited the half resource requirement to Spectrum-3 and earlier and pointed to the full resource section for Spectrum-4 and later. The statement that half resource mode selects the legacy ISSU on Spectrum-4 and later is inferred; confirm. Delete this comment before publishing. -->
+
+On Spectrum-3 and earlier switches, warm reboot and hitless ISSU-based software upgrade require the resource mode to be `half`. On Spectrum-4 and later switches, the default `full` resource mode supports warm reboot with {{<link url="Upgrading-Cumulus-Linux/#full-resource-mode-issu" text="full resource mode ISSU">}}. To use half resource mode ISSU on a Spectrum-4 or later switch, set the resource mode to `half`.
 
 The following example sets the switch resource mode to `half`:
 
@@ -311,6 +313,12 @@ During the warm boot window, the switch does not learn new MAC addresses in hard
 
 After the warm boot completes, hardware MAC learning resumes. If traffic is still flowing from the affected hosts, the switch learns their MAC addresses at that point; you do not need to take any action.
 
+### Port State Changes
+
+<!-- REVIEW: The spec says that during full resource ISSU, switchd caches link (carrier) events from the kernel and hardware and programs them in hardware when ISSU ends. It does not say whether this applies to the legacy half resource warm reboot, so I limited it to full resource mode. Confirm. Delete this comment before publishing. -->
+
+During a warm reboot in full resource mode, the switch records link state changes that it receives, but does not program them in hardware until the warm reboot completes. After the warm reboot completes, the switch applies the recorded port state changes; you do not need to take any action.
+
 ### Static Routes
 
 When a switch uses a static default route or specific static prefix routes configured only within FRR or through NVUE using the `nv set vrf <vrf-name> router static` command, these routes become temporarily unavailable after a warm reboot while FRR services restart. This can lead to a brief loss of reachability to remote networks.
@@ -326,27 +334,8 @@ iface eth0
  post-up ip route add 10.100.200.0/24 via 10.100.156.1 vrf mgmt
 ```
 
-<!-- REMOVED FROM 5.19: applied to full resource mode ISSU, which is no longer in 5.19.
-
 ### Spanning Tree Protocol
 
 When you run a warm reboot in {{<link url="Upgrading-Cumulus-Linux/#full-resource-mode-issu" text="full resource mode">}} and <span class="a-tooltip">[STP](## "Spanning Tree Protocol")</span> is enabled in the bridge domain, a continuous traffic stream experiences momentary traffic loss. Traffic recovers on its own; you do not need to take any action.
 
 Cumulus Linux enables STP by default on both VLAN-aware and traditional bridges, so this applies unless you disable STP. Refer to {{<link url="Spanning-Tree-and-Rapid-Spanning-Tree-STP" text="Spanning Tree and Rapid Spanning Tree - STP">}}.
--->
-
-<!--
-## Power Off
-
-In certain situations, you might need to power off the switch instead of rebooting. To power off the switch, run the `cl-poweroff` command, which shuts down the switch.
-
-```
-cumulus@switch:~$ sudo cl-poweroff
-```
-
-You can also run the Linux `poweroff` command, which gracefully shuts down the switch (the switch LEDs stay on). On certain switches, such as the NVIDIA SN2201, SN2010, SN2100, SN2100B, SN3420, SN3700, SN3700C, SN4410, SN4600C, SN4600, SN4700, SN5400, or SN5600, the switch reboots instead of powering off.
-
-```
-cumulus@switch:~$ sudo poweroff
-```
--->

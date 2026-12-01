@@ -38,9 +38,11 @@ The Spectrum-6 switch does not support ISSU.
 
 Cumulus Linux supports {{<link url="#optimized-image-upgrade" text="Optimized image upgrade">}} with ISSU.
 
+<!-- REVIEW: The spec says full resource ISSU (ISSUv2) preserves the full forwarding table capacity, and that csmgrd picks the legacy or the full resource warm reboot from the resource mode that switchd reports (full or half). This page and System-Power-and-Switch-Reboot.md still said a warm reboot requires half resource mode, which the Full Resource Mode ISSU section below contradicts for Spectrum-4 and later. I changed the second bullet to apply to Spectrum-3 and earlier, and added the Spectrum-4 and later case. I inferred that on Spectrum-4 and later, setting half resource mode selects the legacy (half resource) ISSU; the spec implies it but does not say it. Confirm. Delete this comment before publishing. -->
+
 Before you perform an upgrade with ISSU, you must:
 - Set BGP graceful restart mode to full (`nv set router bgp graceful-restart mode full`) to maintain traffic flow through the switch. This change is disruptive due to BGP neighbor reset and must be a day 0 configuration.
-- Configure the switch in half-resource mode to perform a warm reboot. This change is disruptive due to `switchd` restart and must be a day 0 configuration.
+- On a Spectrum-3 or earlier switch, configure the switch in half-resource mode to perform a warm reboot. This change is disruptive due to `switchd` restart and must be a day 0 configuration. On a Spectrum-4 or later switch, the default full resource mode supports a warm reboot; refer to {{<link url="#full-resource-mode-issu" text="Full Resource Mode ISSU">}}. To use half-resource ISSU on a Spectrum-4 or later switch, configure half-resource mode.
 - Review support limitations and additional {{<link url="System-Power-and-Switch-Reboot/#warm-reboot-and-issu-considerations" text="warm reboot and ISSU considerations">}}.
 
 After setting BGP restart and half-resource mode, you can run warm reboot with the `nv action reboot system mode warm` command. Refer to {{<link url="System-Power-and-Switch-Reboot/#reboot-commands" text="switch reboot mode">}}.
@@ -86,7 +88,6 @@ Cumulus Linux does *not* support the following features during warm reboot:
 - LACP bonds. LACP control plane sessions might time out before warm reboot completes. Use static LAG to keep bonds up with sub-second convergence during a warm reboot.
 {{%/notice%}}
 
-<!-- REMOVED FROM 5.19: full resource mode ISSU (ISSUv2).
 
 ### Full Resource Mode ISSU
 
@@ -94,12 +95,13 @@ Cumulus Linux does *not* support the following features during warm reboot:
 Full resource mode ISSU is a Beta feature and requires a Spectrum-4 or later switch.
 {{%/notice%}}
 
+<!-- REVIEW: The spec contradicts itself about what full resource ISSU preserves. Its overview says the switch preserves the full hardware state across all networking subsystems (layer 2, layer 3, ACL, and QoS). Its switchd design section lists ACLs, QoS, VXLAN, EVPN multihoming, MLAG, multicast, NAT, MPLS, SRv6, adaptive routing, PTP, and other features as pending modules that "need to be addressed". The first sentence below follows the overview. Resolve which features the shipped release preserves, and narrow this sentence and the feature list in the note above if needed. The spec is also silent on the upgrade matrix (it says "need to define") and on downgrade. Delete this comment before publishing. -->
+
 On Spectrum-4 and later, the switch performs the warm reboot in full resource mode and preserves its complete layer 2, layer 3, ACL, and QoS hardware state across the reboot. MAC address, layer 3 neighbor, and LPM capacity stay at the configured maximum for the duration of the upgrade.
 
 On Spectrum-3 and earlier switches, you must set the resource mode to `half` before you run a warm reboot.
 
 Cumulus Linux selects the mechanism from the configured resource mode. There is no command to enable full resource mode ISSU. If the switch cannot restore its hardware state after the reboot, it falls back to a cold boot, which interrupts traffic. To see the outcome of the last reboot, run the `nv show system reboot` command; refer to {{<link url="System-Power-and-Switch-Reboot/#show-reboot-information" text="Show Reboot Information">}}.
--->
 
 ## Before You Upgrade
 

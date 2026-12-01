@@ -6,9 +6,11 @@ toc: 4
 ---
 This section shows the following EVPN configuration examples:
 
-- Layer 2 EVPN with external routing
-- EVPN centralized routing
-- EVPN symmetric routing
+- {{<link url="/#layer-2-evpn-with-external-routing" text="Layer 2 EVPN with external routing">}}
+- {{<link url="/#layer-2-evpn-with-external-routing-and-an-ipv6-vtep-address" text="Layer 2 EVPN with External Routing and an IPv6 VTEP Address">}}
+- {{<link url="/#evpn-centralized-routing" text="EVPN centralized routing">}}
+- {{<link url="/#evpn-symmetric-routing" text="EVPN symmetric routing">}}
+- {{<link url="/#evpn-symmetric-routing-with-an-ipv6-vtep-address" text="EVPN Symmetric Routing with an IPv6 VTEP Address">}}
 
 ## Layer 2 EVPN with External Routing
 
@@ -2900,7 +2902,7 @@ exit-address-family
 {{< /tab >}}
 {{< /tabs >}}
 
-### Layer 2 EVPN with External Routing and an IPv6 VTEP Address
+## Layer 2 EVPN with External Routing and an IPv6 VTEP Address
 
 <!-- REVIEW: Unverified example. No source spec exists. I built it from the IPv4 example above and the IPv6 VTEP limitations on the EVPN page, then removed MLAG because IPv6 VTEP does not support it. The IPv6 underlay BGP commands (ipv6-unicast peer-group activation and redistribute connected), the vtysh sequences, the /etc/network/interfaces stanzas, and the addresses need validation on switches by Chirag Shah and Rukesh D. I omitted ARP and ND suppression and the VLAN interfaces to keep the example compact. Delete this comment before publishing. -->
 
@@ -10987,7 +10989,7 @@ exit-address-family
 {{< /tab >}}
 {{< /tabs >}}
 
-### EVPN Symmetric Routing with an IPv6 VTEP Address
+## EVPN Symmetric Routing with an IPv6 VTEP Address
 
 <!-- REVIEW: Unverified example. No source spec exists. I built it from the IPv4 symmetric routing example above and the IPv6 VTEP limitations on the EVPN page, then removed MLAG (not supported with IPv6 VTEP), the second VRF, and the border switches to keep it compact. The tenant networks stay IPv4. Confirm that IPv4 tenant routing over an IPv6 VTEP and the L3 VNI are supported, and validate the IPv6 underlay BGP commands, the vtysh sequences, the /etc/network/interfaces stanzas (including the vlan4024_l3 router MAC and VLAN ID), and the addresses on switches (Chirag Shah and Rukesh D). Delete this comment before publishing. -->
 
@@ -11329,5 +11331,3 @@ cumulus@spine01:~$
 
 {{< /tab >}}
 {{< /tabs >}}
-
-<!-- vale on -->

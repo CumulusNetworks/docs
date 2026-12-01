@@ -326,27 +326,8 @@ iface eth0
  post-up ip route add 10.100.200.0/24 via 10.100.156.1 vrf mgmt
 ```
 
-<!-- REMOVED FROM 5.19: applied to full resource mode ISSU, which is no longer in 5.19.
-
 ### Spanning Tree Protocol
 
 When you run a warm reboot in {{<link url="Upgrading-Cumulus-Linux/#full-resource-mode-issu" text="full resource mode">}} and <span class="a-tooltip">[STP](## "Spanning Tree Protocol")</span> is enabled in the bridge domain, a continuous traffic stream experiences momentary traffic loss. Traffic recovers on its own; you do not need to take any action.
 
 Cumulus Linux enables STP by default on both VLAN-aware and traditional bridges, so this applies unless you disable STP. Refer to {{<link url="Spanning-Tree-and-Rapid-Spanning-Tree-STP" text="Spanning Tree and Rapid Spanning Tree - STP">}}.
--->
-
-<!--
-## Power Off
-
-In certain situations, you might need to power off the switch instead of rebooting. To power off the switch, run the `cl-poweroff` command, which shuts down the switch.
-
-```
-cumulus@switch:~$ sudo cl-poweroff
-```
-
-You can also run the Linux `poweroff` command, which gracefully shuts down the switch (the switch LEDs stay on). On certain switches, such as the NVIDIA SN2201, SN2010, SN2100, SN2100B, SN3420, SN3700, SN3700C, SN4410, SN4600C, SN4600, SN4700, SN5400, or SN5600, the switch reboots instead of powering off.
-
-```
-cumulus@switch:~$ sudo poweroff
-```
--->

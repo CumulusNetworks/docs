@@ -21,6 +21,7 @@ For a list of approved product releases, refer to the {{<exlink url="https://doc
 ### New Features and Enhancements
 
 - {{<link url="Bidirectional-Forwarding-Detection-BFD/#interface-bfd" text="Interface BFD">}} (Beta)
+- {{<link url="Quality-of-Service/#multiple-lossless-priority-groups" text="Multiple lossless priority groups">}}
 
 ## Release Considerations
 

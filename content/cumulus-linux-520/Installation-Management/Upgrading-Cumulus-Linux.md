@@ -86,7 +86,6 @@ Cumulus Linux does *not* support the following features during warm reboot:
 - LACP bonds. LACP control plane sessions might time out before warm reboot completes. Use static LAG to keep bonds up with sub-second convergence during a warm reboot.
 {{%/notice%}}
 
-<!-- REMOVED FROM 5.19: full resource mode ISSU (ISSUv2).
 
 ### Full Resource Mode ISSU
 
@@ -99,7 +98,6 @@ On Spectrum-4 and later, the switch performs the warm reboot in full resource mo
 On Spectrum-3 and earlier switches, you must set the resource mode to `half` before you run a warm reboot.
 
 Cumulus Linux selects the mechanism from the configured resource mode. There is no command to enable full resource mode ISSU. If the switch cannot restore its hardware state after the reboot, it falls back to a cold boot, which interrupts traffic. To see the outcome of the last reboot, run the `nv show system reboot` command; refer to {{<link url="System-Power-and-Switch-Reboot/#show-reboot-information" text="Show Reboot Information">}}.
--->
 
 ## Before You Upgrade
 

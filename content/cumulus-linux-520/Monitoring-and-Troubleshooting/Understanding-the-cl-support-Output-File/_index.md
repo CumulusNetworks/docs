@@ -201,6 +201,12 @@ The log appears in the archive as `Support/nandlog_<ssd-serial>.bin`, named afte
 Cumulus Linux only collects the NAND debug log from a Virtium NVMe SSD. On a switch without an NVMe SSD, or with a non-Virtium NVMe SSD, `cl-support` skips NAND log collection and records the reason; the rest of the `cl-support` run continues normally. 
 {{%/notice%}}
 
+## Collect Image Layout and Install Data
+
+<!-- REVIEW: Drafted from the new installer spec (5.20): the system_overlay section of cl-support. The spec gives no archive file names for these items, so none are listed. The spec says the section adds 60 to 65 seconds and about 15 MB on an SN4600C; confirm before publishing the figures. Delete this comment before publishing. -->
+
+On a switch with the read-only image layout, `cl-support` also collects the volume layout (physical volumes, volume group, and logical volumes), the mounts, `overlay-root.log`, the install logs and timing, and a listing of every file on the writable and platform layers. Collection requires no user action. On an SN4600C, this adds about 60 to 65 seconds to the `cl-support` run and about 15 MB to the archive. Refer to {{<link url="Installing-a-New-Cumulus-Linux-Image-with-ONIE/#read-only-image-and-layered-root-filesystem" text="Read-Only Image and Layered Root Filesystem">}}.
+
 <!-- vale off -->
 ## Delete cl-support Files
 <!-- vale on -->

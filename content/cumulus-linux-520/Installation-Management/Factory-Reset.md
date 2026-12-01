@@ -121,6 +121,9 @@ cumulus@switch:~$ sudo systemctl restart factory-reset.service
 
 ## Considerations
 
+<!-- REVIEW: The new installer spec (5.20) describes factory reset on the read-only image layout: the reset empties the writable layer and the shared /var, and keeps the image, the platform layer, and /boot. The spec also says every mode except keep-all-config makes the next boot a first boot with an ASIC firmware update, and that overlay-root.log and the install logs survive every mode. The spec lists the modes as default, keep-basic, keep-all-config, keep-only-files, and complete; this page documents no "complete" mode in NVUE. Confirm the command for complete. Delete this comment before publishing. -->
+
+- On the 5.20 image layout, factory reset empties the writable layer and the shared `/var`, and keeps the image and the platform layer, so the switch returns to its state after the install without a reinstall. The install logs survive every factory reset option. Every option except `keep all-config` makes the next boot a first boot, which updates the ASIC firmware before the management interface and SSH become available.
 - The switch always reboots in cold mode after a factory reset even if the switch is in warm boot mode when you run factory reset commands.
 - If ZTP fails (the ZTP configuration file is not present, there is no USB drive, or there are DHCP errors), factory reset continues successfully; ZTP is a separate task and does not affect the factory reset status.
 - If there is an issue when running factory reset, the switch reverts to the previous configuration and logs the exceptions and errors.

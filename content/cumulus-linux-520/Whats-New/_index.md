@@ -29,6 +29,7 @@ For a list of approved product releases, refer to the {{<exlink url="https://doc
 - {{<link url="Equal-Cost-Multipath-Load-Sharing/#adaptive-routing-classification-by-dscp" text="Adaptive routing classification by DSCP">}}
 - {{<link url="Quality-of-Service/#pfc-watchdog" text="PFC watchdog recovery count and head-of-queue discard counters">}}
 - {{<link url="Installing-a-New-Cumulus-Linux-Image-with-ONIE/#read-only-image-and-layered-root-filesystem" text="New installer with a read-only image and layered root filesystem">}}
+- {{<link url="Monitoring-Interfaces-and-Transceivers-with-NVUE/#manage-laser-source-firmware" text="Laser source (ELS) firmware install on CPO switches">}}
 - NVUE
   - 
   - 

@@ -26,6 +26,7 @@ For a list of approved product releases, refer to the {{<exlink url="https://doc
 - {{<link url="Multi-ASIC-Switches" text="Multi-ASIC target and interface names">}}
 - {{<link url="Upgrading-Cumulus-Linux/#full-resource-mode-issu" text="Full Resource Mode ISSU">}}
 - {{<link url="Bonding-Link-Aggregation/#lacp-independent-control" text="LACP independent control on bond members">}}
+- {{<link url="Equal-Cost-Multipath-Load-Sharing/#adaptive-routing-classification-by-dscp" text="Adaptive routing classification by DSCP">}}
 - {{<link url="Installing-a-New-Cumulus-Linux-Image-with-ONIE/#read-only-image-and-layered-root-filesystem" text="New installer with a read-only image and layered root filesystem">}}
 
 ## Release Considerations

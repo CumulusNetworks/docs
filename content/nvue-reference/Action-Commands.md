@@ -3677,6 +3677,10 @@ cumulus@switch:~$ nv action fetch platform firmware SSD http://10.0.1.251/firmwa
 
 Copies the remote transceiver firmware file to the local filesystem from the specified URL.
 
+{{%notice note%}}
+NVUE hides this command, so it does not appear in command completion. You can still run it if you type the full command.
+{{%/notice%}}
+
 ### Command Syntax
 
 | Syntax |  Description   |

@@ -861,6 +861,65 @@ You can also follow the steps below to recover a downgraded secure boot switch t
 
 5. Follow steps a through d above to **enable** secure boot in BIOS. In step c, change `Secure Boot` to `Enabled`.
 
+## Read-Only Image and Layered Root Filesystem
+
+<!-- REVIEW: Drafted from the new installer functional spec (rev 1.0, 5.20). The spec says there is no in-place path from 5.19 or earlier to 5.20 (only an ONIE install), and that cl-image-upgrade refuses on the new layout. Whats-New/_index.md and Upgrading-Cumulus-Linux.md still say you can reach 5.20 with optimized image upgrade from 5.17 and 5.18. Confirm with engineering which is correct and fix the other pages. The spec also gives no quality label (Beta or GA) and no platform list. Delete this comment before publishing. -->
+
+Cumulus Linux 5.20 installs the root filesystem as a single read-only image and assembles the root filesystem from layers at every boot. The install no longer uses an intermediate installer operating system, so it takes two reboots instead of four.
+
+The disk holds two image volumes (slots) and one writable volume. The install writes the image to the first slot and copies it to the second slot. Until A/B upgrade is available on the new layout, the second slot is otherwise unused.
+
+The root filesystem (`/`) combines three layers. A file is read from the topmost layer that contains it:
+
+| Layer | Content | Location |
+| ----- | ------- | -------- |
+| Writable layer | Everything written after the install, such as configuration, replaced binaries, and installed packages. | `/` |
+| Platform layer | Settings that depend on the switch model and the disk, generated at install time. | `/.cl-platform-layer` |
+| Image | The Cumulus Linux root filesystem as built. Read-only. | `/.cl-base-image` |
+
+The `/var` directory is a second overlay shared by both slots, and `/boot` is a directory on the writable volume. The `/`, `/var`, and `/boot` directories share one filesystem, so a full `/var` is a full `/`.
+
+The install command and options are the same as in earlier releases:
+
+```
+cumulus@switch:~$ sudo onie-install -a -i <image-url-or-path> [-t <startup.yaml>] [-z <ztp-script>]
+cumulus@switch:~$ sudo reboot
+```
+
+The `-t` option carries the NVUE startup configuration file and the `-z` option carries a ZTP script. The `-a` option activates the install at the next reboot.
+
+NVUE has no new commands for the layout. Use the following Linux commands to inspect it:
+
+| Command | Description |
+| ------- | ----------- |
+| `findmnt /` | Shows the overlay mount for the root filesystem. |
+| `findmnt /.cl-base-image` | Shows the image mount (`erofs`) and its slot volume. |
+| `sudo lvs cumulus` | Shows the volumes `cl-base-1`, `cl-base-2`, and `cl-overlay`. |
+| `df -h / /.cl-base-image /var /boot` | Shows disk use. The image shows 100 percent used because it is read-only and sized to its content. |
+| `grep -o 'cl_base=[0-9]' /proc/cmdline` | Shows the running slot. |
+
+### Restore a Shipped File
+
+If you replace a file that the image provides, such as a binary, the replacement lands on the writable layer and persists across reboots. To go back to the shipped file, copy it from the image:
+
+```
+cumulus@switch:~$ sudo cp /.cl-base-image/usr/lib/frr/zebra /usr/lib/frr/zebra
+```
+
+Deleting the replacement file does not restore the shipped file because the deletion hides it. A {{<link url="Factory-Reset" text="complete factory reset">}} empties the writable layer and returns the switch to its state after the install.
+
+### Install Logs
+
+Every install leaves a timing record and logs. The `/var/log/cumulus/install-timing.json` file shows the duration of each stage of the last install. The `overlay-root.log` file at the top of the writable volume records every boot and install phase, and survives every factory reset mode. `cl-support` collects these files. Refer to {{<link url="Understanding-the-cl-support-Output-File" text="Understanding the cl-support Output File">}}.
+
+{{%notice warning%}}
+- There is no in-place upgrade path from Cumulus Linux 5.19 or earlier to 5.20 because the disk layout changes. The ONIE install is the only way to upgrade across the layout change.
+- Until A/B upgrade is available on the new layout, every version change on a 5.20 switch is an ONIE install, and `cl-image-upgrade` refuses to run with a message that points to `onie-install`.
+- The first boot after an install updates the ASIC firmware unconditionally. The management interface and SSH are not available until the update completes.
+- Cumulus Linux stores a startup configuration that you pass with `onie-install -t` in the platform layer. A complete factory reset keeps the platform layer, so that configuration returns after the reset. Reinstall without `-t` to drop it.
+- To go back to Cumulus Linux 5.19, run `onie-install` with a 5.19 image. The 5.19 installer restores the 5.19 disk layout.
+{{%/notice%}}
+
 ## Considerations
 
 If you run `onie-install` without the `-t` option and the `nv config patch <config>` or `nv config replace <config>` command fails, try to translate the configuration file with the `nv config translate <config.yaml> > <translated-config.yaml>` command before you run `onie-install`.

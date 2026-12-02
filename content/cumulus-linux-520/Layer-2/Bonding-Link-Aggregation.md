@@ -104,6 +104,7 @@ You can set these configuration options for a bond.
 |LACP bypass| Set LACP bypass on a bond in 802.3ad mode so that it becomes active and forwards traffic even when there is no LACP partner. You can specify enabled or disabled. The default setting is disabled. See {{<link url="LACP-Bypass" text="LACP Bypass">}}.|
 |Transmit rate| The rate at which the link partner transmits LACP control packets. You can specify slow or fast. The default setting is fast.|
 |Minimum number of links| The minimum number of links that must be active before the bond goes into service. You can set a value between 0 and 255. The default value is 1, which indicates that the bond must have at least one active member.<br><br>Use a value greater than 1 if you need higher level services to ensure a minimum aggregate bandwidth level before activating a bond.<br><br>If the number of active members drops below this setting, the bond appears to upper-level protocols as link-down. When the number of active links returns to greater than or equal to this value, the bond becomes link-up.|
+|Coupled control| Set whether a member of an 802.3ad bond starts receiving and transmitting together (`on`) or receives first and transmits after the link partner is receiving (`off`). The default setting is `on`. See {{<link url="#lacp-independent-control" text="LACP Independent Control">}}.|
 
 {{%notice note%}}
 Cumulus Linux sets the bond configuration options to the values that NVIDIA recommends by default; use caution when changing settings.
@@ -534,6 +535,67 @@ To disable TEID-based load balancing, set the `lag_hash_config.gtp_teid` paramet
 
 {{< /tab >}}
 {{< /tabs >}}
+
+## LACP Independent Control
+
+<!-- REVIEW: Drafted from the "LACP independent control on LAG members" functional spec (rev 1.1, FR 5338431, 5.20). The spec gives no quality label (Beta or GA) and no platform list; it describes Spectrum LAG programming only, so the text says Spectrum switches. Confirm both. The spec also says the loss target depends on a kernel change (Kernel FR 5385295, a netlink notification when the member starts collecting) that ships separately; confirm it is in the 5.20 image before publishing the loss claims. Delete this comment before publishing. -->
+
+By default, Cumulus Linux uses *coupled control* for the members of an 802.3ad (LACP) bond: when a member returns to service, it starts receiving and transmitting in one step. The switch can transmit before the link partner is ready to receive, and the partner discards that traffic.
+
+With *independent control* (IEEE 802.1AX), a member starts receiving first (collecting) and starts transmitting (distributing) only after the link partner is collecting. Independent control reduces packet loss when you unshut a bond member or add a member to a bond.
+
+To enable independent control on a bond, set `coupled-control` to `off`:
+
+```
+cumulus@switch:~$ nv set interface bond1 bond coupled-control off
+cumulus@switch:~$ nv config apply
+```
+
+To go back to coupled control, set `coupled-control` to `on`, or remove the setting:
+
+```
+cumulus@switch:~$ nv set interface bond1 bond coupled-control on
+cumulus@switch:~$ nv config apply
+```
+
+```
+cumulus@switch:~$ nv unset interface bond1 bond coupled-control
+cumulus@switch:~$ nv config apply
+```
+
+<!-- REVIEW: The spec says customers must not edit /etc/network/interfaces or ifupdown2 policy files for this setting, because NVUE generates the file and a manual change mismatches NVUE and the kernel. I therefore drafted NVUE commands only, with no Linux tab, unlike neighboring options on this page. Confirm. Delete this comment before publishing. -->
+
+{{%notice warning%}}
+When you change `coupled-control` on a bond that is up, Cumulus Linux administratively downs the bond, applies the setting, then brings the bond up again. Traffic on the whole bond is interrupted, as with a change to the bond mode, hash policy, LACP rate, or minimum number of links.
+{{%/notice%}}
+
+To show the setting, run the `nv show interface <bond-id> bond` command. For an 802.3ad bond, the `operational` column shows the value the kernel uses:
+
+<!-- REVIEW: The spec shows this output with its columns flattened onto one line. I rebuilt the layout and copied the values, so spacing and column order might differ from real output. Replace with captured output. Delete this comment before publishing. -->
+
+```
+cumulus@switch:~$ nv show interface bond1 bond
+                operational  applied
+--------------  -----------  -------
+down-delay      0            0
+lacp-bypass     off          disabled
+lacp-rate       fast         fast
+coupled-control off          off
+mode            lacp         lacp
+up-delay        0            0
+```
+
+A bond that does not set `coupled-control` uses coupled control. The operational column then shows `on`, and the applied column shows no value because Cumulus Linux does not write the default.
+
+Independent control has the following considerations:
+
+- `coupled-control` applies only to a bond in LACP (802.3ad) mode. NVUE rejects `on` and `off` on a bond in static (balance-xor) mode. When you change a bond from LACP to static mode, Cumulus Linux resets `coupled-control` to the default of `on`.
+- The setting applies to each bond separately.
+- Both LACP partners must use independent control to get the full benefit. If only one switch uses independent control, packet loss in the direction that uses coupled control stays the same as before.
+- Independent control does not guarantee zero packet loss; hardware programming still takes time after the member changes state.
+- Independent control does not reduce the packet loss when you shut down or remove a member. Traffic that the hash sent to that member stays lost until the hash moves to the other members.
+- A member that is collecting only can receive and cannot transmit. If the link partner never starts collecting, the switch does not enable transmit on that member.
+- Before you downgrade to a Cumulus Linux release that does not support `coupled-control`, run `nv unset interface <bond-id> bond coupled-control` and apply the change on each bond that uses independent control.
 
 ## Troubleshooting
 

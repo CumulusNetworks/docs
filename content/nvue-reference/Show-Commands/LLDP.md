@@ -427,6 +427,10 @@ ingress-policy  disabled     enabled
 
 Shows <span class="a-tooltip">[LLDP](## "Link Layer Discovery Protocol")</span> information such as the speed, type, remote host, and remote port for all configured interfaces.
 
+{{%notice note%}}
+In the `nv show interface lldp` command, `lldp` is a named view applied to the interface collection. The command is equivalent to `nv show interface --view lldp`. In the `nv show interface <interface-id> lldp` command, `lldp` is a child object under the selected interface. These commands are not the same query at different scopes and can return different fields and output structures.
+{{%/notice%}}
+
 ### Version History
 
 Introduced in Cumulus Linux 5.0.0

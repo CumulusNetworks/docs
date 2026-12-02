@@ -551,7 +551,15 @@ When the reset completes successfully, you see syslog messages similar to the fo
 
 You can show and install firmware for a transceiver module directly through NVUE.
 
-NVUE has no command to fetch transceiver firmware. Before you install a firmware file, copy it to the switch yourself, for example with `scp`, into one of the firmware directories that the `nv show platform transceiver <transceiver-id> firmware files` command lists in the File Path column.
+<!-- REVIEW: From Ilia Yanover's reply of 2026-12-02 on "Cumulus Linux 5.19 User Guide Final Review" (confirmed with Rajesh Pandi and Paramesh Kappe): a dedicated fetch command exists for transceiver firmware, but it is hidden by design and does not appear in CLI auto-completion. The email gives the command and the supported URL schemes only. It does not say where the command stores the file, whether it prints output, or whether the file then appears in "firmware files"; confirm, and replace the example with captured output. Delete this comment before publishing. -->
+
+To copy a transceiver firmware file to the switch, run the `nv action fetch platform firmware transceiver <remote-url>` command. The remote URL supports scp, https, ftp, and sftp; for example, `scp://username[:password]@hostname/path/filename`. NVUE hides this command, so it does not appear in command completion, but you can run it when you type the full command:
+
+```
+cumulus@switch:~$ nv action fetch platform firmware transceiver scp://username@198.51.100.10/path/fw-rel-38_100_122.bin
+```
+
+You can also copy the firmware file to the switch yourself, for example with `scp`, into one of the firmware directories that the `nv show platform transceiver <transceiver-id> firmware files` command lists in the File Path column.
 
 To show the current firmware version for a transceiver, upgrade status, and the firmware files available, run the `nv show platform transceiver <transceiver-id> firmware` command:
 

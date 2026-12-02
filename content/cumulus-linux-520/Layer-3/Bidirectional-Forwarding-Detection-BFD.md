@@ -324,35 +324,39 @@ Interface BFD supports three ways to select the peer.
 | Method | How the switch selects the peer | Session mode |
 | ------ | ------------------------------- | ------------ |
 | Configured address | You configure the peer address with the `address` option. | Active. A profile with passive mode enabled makes the session passive. |
-| `peer-discovery auto` | The switch derives the peer from an IPv4 /30 or /31 subnet, or an IPv6 /127 subnet, on the interface. If the interface has more than one candidate for an address family, the switch does not select a peer for that family. | Active. A profile with passive mode enabled makes the session passive. |
-| `peer-discovery unsolicited` | You configure no peer address. The switch waits for a remote peer to start BFD, then creates a session for the first acceptable single hop BFD control packet it receives, as described in {{<exlink url="https://datatracker.ietf.org/doc/html/rfc9468" text="RFC 9468">}}. | Always passive, regardless of the profile. |
+| `peer-discovery mode auto` | The switch derives the peer from an IPv4 /30 or /31 subnet, or an IPv6 /127 subnet, on the interface. If the interface has more than one candidate for an address family, the switch does not select a peer for that family. | Active. A profile with passive mode enabled makes the session passive. |
+| `peer-discovery mode unsolicited` | You configure no peer address. The switch waits for a remote peer to start BFD, then creates a session for the first acceptable single hop BFD control packet it receives, as described in {{<exlink url="https://datatracker.ietf.org/doc/html/rfc9468" text="RFC 9468">}}. | Always passive, regardless of the profile. |
 
-- Peer discovery is disabled by default. Creating an Interface BFD peer does not enable unsolicited discovery; you must configure `peer-discovery unsolicited`.
-- A configured address takes precedence over a discovered peer of the same address family. Discovery stays available for the other address family.
+- Peer discovery is disabled by default. Enabling Interface BFD on an interface does not enable unsolicited discovery; you must configure `peer-discovery mode unsolicited`.
+- A configured address takes precedence over a discovered peer of the same address family. Discovery stays available for the other address family. For example, if you configure an IPv4 peer address, the switch always uses that peer for IPv4, and `peer-discovery mode auto` or `peer-discovery mode unsolicited` can discover only an IPv6 peer.
+- The `peer-discovery address-family` option is optional. If you do not set it, peer discovery applies to both IPv4 and IPv6.
+- An interface can have one Interface BFD session for each address family.
 - If you enable peer discovery, the peer address is optional.
-- An enabled peer with no address and no peer discovery creates no session.
+- An enabled interface with no address and no peer discovery creates no session.
 - An unsolicited session does not time out. After the session goes down, the switch retains it, shows it in the BFD session output, and stops sending packets. A new acceptable peer of the same address family, a configured address, a change to the discovery mode, or removal of the peer configuration replaces or releases the session.
 
 #### Configure Interface BFD
 
 The following example creates a profile called PLANE, then configures Interface BFD on swp1 in the default VRF with the profile, the peer address 10.1.10.0, and the local address 10.1.10.1.
 
+<!-- REVIEW: The updated OM proposal for Interface BFD (Manpreet Kaur, 2026-12-02, "Re: OM Proposal - Interface BFD (Clientless BFD)") renames the NVUE object from "router bfd peer <interface>" to "router bfd interface <interface>", splits peer discovery into "peer-discovery mode auto|unsolicited" and an optional "peer-discovery address-family ipv4|ipv6", and removes only the discovery mode with "nv unset ... peer-discovery mode". I updated the NVUE commands to match. The proposal gives no vtysh commands, so the vtysh tabs below still show the earlier syntax ("peer <interface>" under "bfd"); confirm the FRR syntax. The proposal also writes the address-family command with "vrf default" instead of "<vrf-name>"; I used the default VRF in the example. Delete this comment before publishing. -->
+
 {{< tabs "TabID920 ">}}
 {{< tab "NVUE Commands ">}}
 
-To configure Interface BFD, run the `nv set vrf <vrf-id> router bfd peer <interface-id>` commands:
+To configure Interface BFD, run the `nv set vrf <vrf-id> router bfd interface <interface-id>` commands:
 
 ```
 cumulus@switch:~$ nv set router bfd state enabled
 cumulus@switch:~$ nv set router bfd profile PLANE min-tx-interval 100
 cumulus@switch:~$ nv set router bfd profile PLANE min-rx-interval 100
 cumulus@switch:~$ nv set router bfd profile PLANE detect-multiplier 3
-cumulus@switch:~$ nv set vrf default router bfd peer swp1 profile PLANE
-cumulus@switch:~$ nv set vrf default router bfd peer swp1 address 10.1.10.0 local-address 10.1.10.1
+cumulus@switch:~$ nv set vrf default router bfd interface swp1 profile PLANE
+cumulus@switch:~$ nv set vrf default router bfd interface swp1 address 10.1.10.0 local-address 10.1.10.1
 cumulus@switch:~$ nv config apply
 ```
 
-The Interface BFD peer is enabled by default. To disable the peer without removing its configuration, run the `nv set vrf <vrf-id> router bfd peer <interface-id> state disabled` command. To enable the peer again, run the `nv set vrf <vrf-id> router bfd peer <interface-id> state enabled` command.
+Interface BFD is enabled by default on an interface that you configure, but takes effect only while you enable BFD globally. To disable Interface BFD on the interface without removing its configuration, run the `nv set vrf <vrf-id> router bfd interface <interface-id> state disabled` command. To enable it again, run the `nv set vrf <vrf-id> router bfd interface <interface-id> state enabled` command.
 
 {{< /tab >}}
 {{< tab "vtysh Commands ">}}
@@ -379,8 +383,8 @@ To use peer discovery instead of a configured address, set the `peer-discovery` 
 {{< tab "NVUE Commands ">}}
 
 ```
-cumulus@switch:~$ nv set vrf default router bfd peer swp2 peer-discovery auto
-cumulus@switch:~$ nv set vrf RED router bfd peer swp3 peer-discovery unsolicited
+cumulus@switch:~$ nv set vrf default router bfd interface swp2 peer-discovery mode auto
+cumulus@switch:~$ nv set vrf RED router bfd interface swp3 peer-discovery mode unsolicited
 cumulus@switch:~$ nv config apply
 ```
 
@@ -405,17 +409,24 @@ switch# exit
 {{< /tab >}}
 {{< /tabs >}}
 
-To remove Interface BFD configuration, run the `nv unset` commands:
+To limit peer discovery to one address family, set the `peer-discovery address-family` option. The following example limits automatic discovery on swp2 to IPv6:
 
 ```
-cumulus@switch:~$ nv unset vrf default router bfd peer swp1 address 10.1.10.0 local-address
-cumulus@switch:~$ nv unset vrf default router bfd peer swp1 address 10.1.10.0
-cumulus@switch:~$ nv unset vrf default router bfd peer swp2 peer-discovery
-cumulus@switch:~$ nv unset vrf default router bfd peer swp1
+cumulus@switch:~$ nv set vrf default router bfd interface swp2 peer-discovery address-family ipv6
 cumulus@switch:~$ nv config apply
 ```
 
-The first command removes only the local address and keeps the peer address. The second command removes the peer address. The last command removes the Interface BFD configuration for the interface.
+To remove Interface BFD configuration, run the `nv unset` commands:
+
+```
+cumulus@switch:~$ nv unset vrf default router bfd interface swp1 address 10.1.10.0 local-address
+cumulus@switch:~$ nv unset vrf default router bfd interface swp1 address 10.1.10.0
+cumulus@switch:~$ nv unset vrf default router bfd interface swp2 peer-discovery mode
+cumulus@switch:~$ nv unset vrf default router bfd interface swp1
+cumulus@switch:~$ nv config apply
+```
+
+The first command removes only the local address and keeps the peer address. The second command removes the peer address. The third command removes peer discovery and keeps any configured peer address. The last command removes the Interface BFD configuration for the interface.
 
 #### Configure Strict Mode
 
@@ -1080,7 +1091,7 @@ profile               BFD1
 
 ### Show Interface BFD
 
-To show the Interface BFD configuration for an interface, run the `nv show vrf <vrf-id> router bfd peer <interface-id>` command.
+To show the Interface BFD configuration for an interface, run the `nv show vrf <vrf-id> router bfd interface <interface-id>` command.
 
 Interface BFD sessions appear in the `nv show vrf <vrf-id> router bfd peers` output with the following fields:
 

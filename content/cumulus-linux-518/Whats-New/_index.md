@@ -19,6 +19,15 @@ For a list of approved product releases, refer to the {{<exlink url="https://doc
 NVIDIA is introducing new capabilities to Spectrum-6 based switch hardware that requires a special firmware version. Cumulus Linux 5.18.2 and 5.18.3 include the new firmware. NVIDIA requires you to upgrade the SN6600-LD switch to Cumulus Linux 5.18.2 or 5.18.3. Failure to perform this upgrade prevents you from upgrading the switch to future software releases.
 {{%/notice%}}
 
+## What's New in Cumulus Linux 5.18.4
+
+Cumulus Linux 5.18.4 provides bug fixes and security updates, and includes a fix for CVE-2026-98432.
+
+You can upgrade to 5.18.4 from the following versions using optimized image upgrade, package upgrade, and ONIE image install with the -t option to migrate your configuration:
+- 5.16.0, 5.16.1, 5.16.3, 5.16.5, 5.16.6, 5.16.7, 5.16.8
+- 5.17.0
+- 5.18.0, 5.18.1, 5.18.2, 5.18.3
+
 ## What's New in Cumulus Linux 5.18.3
 
 Cumulus Linux 5.18.3 provides a new SDK (4.10.1148), adds support for a new ISSI flash component, and provides bug fixes.

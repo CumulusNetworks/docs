@@ -31,10 +31,10 @@ For a list of approved product releases, refer to the {{<exlink url="https://doc
 - {{<link url="Installing-a-New-Cumulus-Linux-Image-with-ONIE/#read-only-image-and-layered-root-filesystem" text="New installer with a read-only image and layered root filesystem">}}
 - {{<link url="Monitoring-Interfaces-and-Transceivers-with-NVUE/#manage-laser-source-firmware" text="Laser source (ELS) firmware install on CPO switches">}}
 - NVUE
-  - 
-  - 
+  - {{<link url="Monitoring-Interfaces-and-Transceivers-with-NVUE/#amber-phy-health-management" text="PHY link recovery counters">}} 
 - Telemetry
-  - {{<link url="New-and-Updated-Telemetry-Metrics" text="PFC watchdog telemetry export (OTEL and gNMI)">}}
+  - {{<link url="New-and-Updated-Telemetry-Metrics" text="PHY link recovery metrics (OTEL and gNMI">}}
+  - {{<link url="New-and-Updated-Telemetry-Metrics" text="PFC watchdog metrics (OTEL and gNMI)">}}
 
 ## Release Considerations
 

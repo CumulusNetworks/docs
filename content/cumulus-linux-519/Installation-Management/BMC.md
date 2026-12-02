@@ -29,7 +29,7 @@ Keep the following in mind about the BMC and ERoT package:
 
 - NVIDIA distributes the package separately; the Cumulus Linux upgrade image does not include it.
 - The package is a combined FLM bundle that contains both BMC and ERoT firmware. For example, `nvfw_ETH-SPC6-2600_0001_261109.1.0_prod-signed.fwpkg`.
-- One NVUE install action installs both the BMC and ERoT images, but only the BMC activates automatically (the install resets the BMC). The ERoT firmware stays staged until you power cycle the switch.
+- One NVUE install action installs both the BMC and ERoT images, but only the BMC activates automatically (the install resets the BMC). The ERoT firmware stays staged and does not activate until you power cycle the switch. You do not need to power cycle the switch immediately; you can power cycle later to upgrade to a newer EROT version.
 - A Cumulus Linux release might or might not include a new BMC and ERoT version. If the version changes, you must install the new package separately.
 - You can download the package from the {{<exlink url="https://enterprise-support.nvidia.com/s/downloads" text="NVIDIA Enterprise Support Portal">}}.
 

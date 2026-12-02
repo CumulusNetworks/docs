@@ -8,6 +8,10 @@ This document supports the Cumulus Linux 5.19 release, and lists new features an
 - For a list of open and fixed issues in Cumulus Linux 5.19, see the {{<link title="Cumulus Linux 5.19 Release Notes" text="Cumulus Linux 5.19 Release Notes">}}.
 - To upgrade to Cumulus Linux 5.19, first check the {{<link title="#release-considerations" text="Release Considerations">}} below, then follow the steps in {{<link url="Upgrading-Cumulus-Linux">}}.
 
+## What's New in Cumulus Linux 5.19.1
+
+Cumulus Linux 5.19.1 provides bug fixes and security updates, and includes a fix for CVE-2026-98432.
+
 ## What's New in Cumulus Linux 5.19.0
 
 Cumulus Linux 5.19.0 includes new features and improvements, provides bug fixes, and includes a fix for CVE-2026-98432.
@@ -73,9 +77,11 @@ Before you upgrade to Cumulus Linux 5.19, review the following considerations.
 
 ### Upgrade Requirements
 
-You can use {{<link url="Upgrading-Cumulus-Linux/#optimized-image-upgrade" text="optimized image upgrade">}} and {{<link url="Upgrading-Cumulus-Linux/#package-upgrade" text="package upgrade ">}} to upgrade the switch to Cumulus Linux 5.19 from the following releases. Package upgrade supports ISSU (warm boot) for the 5.17.0 and 5.18 upgrade paths only.
+You can use {{<link url="Upgrading-Cumulus-Linux/#optimized-image-upgrade" text="optimized image upgrade">}} and {{<link url="Upgrading-Cumulus-Linux/#package-upgrade" text="package upgrade ">}} to upgrade the switch to Cumulus Linux 5.19.0 from the following releases. Package upgrade supports ISSU (warm boot) for the 5.17.0 and 5.18 upgrade paths only.
 - 5.16.1 through 5.16.8 (cold boot only; ISSU is not supported)
 - 5.17.0, 5.18.0, 5.18.1, 5.18.2, 5.18.3 (with ISSU warm boot)
+
+For Cumulus Linux 5.19.1, you can also upgrade from 5.19.0.
 
 {{%notice infonopad%}}
 - Cumulus Linux does not support ISSU when you upgrade from Cumulus Linux 5.16.x to Cumulus Linux 5.19. Use a cold boot for this upgrade.

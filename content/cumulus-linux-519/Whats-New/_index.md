@@ -12,6 +12,10 @@ This document supports the Cumulus Linux 5.19 release, and lists new features an
 
 Cumulus Linux 5.19.1 provides bug fixes and security updates, and includes a fix for CVE-2026-98432.
 
+You can use {{<link url="Upgrading-Cumulus-Linux/#optimized-image-upgrade" text="optimized image upgrade">}} and {{<link url="Upgrading-Cumulus-Linux/#package-upgrade" text="package upgrade ">}} to upgrade the switch to Cumulus Linux 5.19.1 from the following releases. Package upgrade supports ISSU (warm boot) for the 5.17.0 and 5.18 upgrade paths only.
+- 5.16.1 through 5.16.8 (cold boot only; ISSU is not supported)
+- 5.17.0, 5.18.0, 5.18.1, 5.18.2, 5.18.3, 5.19.0 (with ISSU warm boot)
+
 ## What's New in Cumulus Linux 5.19.0
 
 Cumulus Linux 5.19.0 includes new features and improvements, provides bug fixes, and includes a fix for CVE-2026-98432.
@@ -20,6 +24,10 @@ Cumulus Linux 5.19.0 includes new features and improvements, provides bug fixes,
 - Cumulus Linux 5.19.0 is a Long-Term Support (LTS) release. For more information, refer to {{<exlink url="https://docs.nvidia.com/networking-ethernet-software/knowledge-base/Support/Support-Offerings/Cumulus-Linux-Release-Versioning-and-Support-Policy" text="this Knowledge base article">}}.
 - Cumulus Linux 5.19.0 passes testing and validation as part of the Spectrum-X reference architecture release 2.4. For a list of approved product releases, refer to the {{<exlink url="https://docs.nvidia.com/networking/software/spectrumx-solution-stack/index.html" text="NVIDIA Spectrum-X Validated Solution Stack">}}.
 {{%/notice%}}
+
+You can use {{<link url="Upgrading-Cumulus-Linux/#optimized-image-upgrade" text="optimized image upgrade">}} and {{<link url="Upgrading-Cumulus-Linux/#package-upgrade" text="package upgrade ">}} to upgrade the switch to Cumulus Linux 5.19.0 from the following releases. Package upgrade supports ISSU (warm boot) for the 5.17.0 and 5.18 upgrade paths only.
+- 5.16.1 through 5.16.8 (cold boot only; ISSU is not supported)
+- 5.17.0, 5.18.0, 5.18.1, 5.18.2, 5.18.3 (with ISSU warm boot)
 
 ### New Features and Enhancements
 
@@ -77,12 +85,6 @@ Before you upgrade to Cumulus Linux 5.19, review the following considerations.
 
 ### Upgrade Requirements
 
-You can use {{<link url="Upgrading-Cumulus-Linux/#optimized-image-upgrade" text="optimized image upgrade">}} and {{<link url="Upgrading-Cumulus-Linux/#package-upgrade" text="package upgrade ">}} to upgrade the switch to Cumulus Linux 5.19.0 from the following releases. Package upgrade supports ISSU (warm boot) for the 5.17.0 and 5.18 upgrade paths only.
-- 5.16.1 through 5.16.8 (cold boot only; ISSU is not supported)
-- 5.17.0, 5.18.0, 5.18.1, 5.18.2, 5.18.3 (with ISSU warm boot)
-
-For Cumulus Linux 5.19.1, you can also upgrade from 5.19.0.
-
 {{%notice infonopad%}}
 - Cumulus Linux does not support ISSU when you upgrade from Cumulus Linux 5.16.x to Cumulus Linux 5.19. Use a cold boot for this upgrade.
 - For the SN6600-LD switch, you can upgrade to Cumulus Linux 5.19 only from Cumulus Linux 5.18.3 or later. 
@@ -107,7 +109,7 @@ NVIDIA recommends completing migration before Cumulus Linux 5.20.0.
 ### Spectrum-6 BMC Requirements
 
 {{%notice warning%}}
-For a Spectrum-6 switch, you must upgrade BMC before you upgrade Cumulus Linux. Before you upgrade to Cumulus Linux 5.19.0, you must upgrade the BMC firmware to version 88.0070.1910 and the ERoT firmware to version 02.00.0048.0000_n05. The ERoT firmware upgrade requires a power cycle of the switch to activate. For information about upgrading BMC, refer to {{<link url="BMC" text="BMC">}}.
+For a Spectrum-6 switch, you must upgrade BMC before you upgrade Cumulus Linux. Before you upgrade to Cumulus Linux 5.19, you must upgrade the BMC firmware to version 88.0070.1910 and the ERoT firmware to version 02.00.0048.0000_n05. The ERoT firmware upgrade requires a power cycle of the switch to activate. For information about upgrading BMC, refer to {{<link url="BMC" text="BMC">}}.
 {{%/notice%}}
 
 ### Linux Configuration Files Overwritten

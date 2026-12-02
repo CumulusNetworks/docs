@@ -2101,6 +2101,8 @@ The switch collects and exports the following additional interface statistics wh
 | `nvswitch_interface_phy_stats_unintentional_link_down_events` | Unintentional link down events. |
 | `nvswitch_interface_phy_stats_link_down_reason_code_local ` | Opcode of link down reason at the local end.|
 | `nvswitch_interface_phy_stats_link_down_reason_code_remote ` | Opcode of link down reason at the remote end. |
+| `nvswitch_interface_phy_stats_total_successful_recovery_events` | Total number of successful PHY link recovery events. Spectrum-6 only. |
+| `nvswitch_interface_phy_stats_total_unsuccessful_recovery_events` | Total number of unsuccessful PHY link recovery events. Spectrum-6 only. |
 
 {{< /tab >}}
 {{< /tabs >}}
@@ -3488,8 +3490,7 @@ The `psu_*` metrics in this table are the legacy PSU metric family. For the comm
 | `nvswitch_platform_transceiver_host_lane_state` | Per host lane LOS and CDR LOL state.|
 
 {{< /tab >}}
-<!-- NOT SUPPORTED IN 5.19, commented out 2026-10-30 (Ilia Yanover: 5.19 does not officially support CPO). To restore, remove this comment wrapper and undo the escapes: put the inner comment delimiters (written with a slash inserted) and the Hugo shortcodes (written with a slash and asterisk) back to normal.
-{{</* tab "CPO and Laser Source" */>}}
+{{< tab "CPO and Laser Source" >}}
 
 The switch exports these metrics on a switch with CPO only. Enable them with the `transceiver-info` and `laser-source-info` platform statistic classes, where `transceiver-info` covers the CPO modules and optical engines and `laser-source-info` covers the laser sources; refer to {{</* link url="Open-Telemetry-Export/#platform-statistics" text="Platform Statistics" */>}}.
 
@@ -3516,8 +3517,7 @@ The switch exports these metrics on a switch with CPO only. Enable them with the
 | `nvswitch_platform_els_temperature_threshold_info` | *Threshold at which the laser source temperature alarm triggers. Carries a `name` label. |
 | `nvswitch_platform_els_icc_current` | *ICC current the laser source draws. Carries a `name` label. |
 
-{{</* /tab */>}}
--->
+{{< /tab >}}
 {{< tab "Platform Information ">}}
 
 | Metric | Description |
@@ -3556,7 +3556,7 @@ On PSU-based platforms, the switch emits the legacy `psu_*` metric family and th
 {{< /tabs >}}
 
 #### Environment Sensor Example JSON
-<!-- vale off -->
+
 {{< expand "Example JSON data for nvswitch_platform_environment_psu_state:" >}}
 
 ```

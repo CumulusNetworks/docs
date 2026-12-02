@@ -310,6 +310,114 @@ carry-forward /etc/myapp/scripts/*/*
 Do not declare partition specific files (`/etc/fstab`, `/etc/passwd`, `/etc/shadow`, `/etc/group`, `/etc/gshadow`, `/etc/image-release`, `/etc/machine-id`) or broad patterns such as `/etc/*`. Declared files overwrite the upgraded partition's own copy without any check. For `/etc/fstab`, the next boot of that partition mounts and checks the wrong device.
 {{%/notice%}}
 
+### Custom Post-Upgrade Checks
+
+After the switch boots into the new partition, Cumulus Linux runs a verification check (`cumulus-upgrade-verify.service`). The verification check tests the platform itself, for example that `switchd` and NVUE are running and that the SSH host keys carried over. If a built-in check fails, the switch rolls back to the previous partition automatically.
+
+You can add your own checks as executable scripts in the `/usr/lib/cumulus/upgrade-verify.d/` directory. The verification check runs every executable file in that directory, in name order, after the built-in checks. Custom checks are advisory: the verification check reports them, but they never block the upgrade and never trigger a rollback.
+
+A custom check script must meet the following requirements:
+
+| Item | Behavior |
+| ---- | -------- |
+| Location | `/usr/lib/cumulus/upgrade-verify.d/<NN>-<name>`. The file must be executable. |
+| Order | Shell glob order. Use a numeric prefix (`10-`, `20-`, and so on). |
+| Exit code | `0` means the check passed. Any other value means the check failed; Cumulus Linux records the failure and does not block the upgrade. |
+| Output | Print one short diagnostic line. Cumulus Linux joins the output (stdout and stderr) into one line and truncates it to 200 characters. |
+| Environment | `UPGRADE_XID` (the upgrade transaction ID), `UPGRADE_DIRECTION` (`upgrade` or `rollback`), and `UPGRADE_JOURNAL_ROOT` (default `/var/lib/cumulus/upgrade`). |
+| Results | `/var/log/cumulus-lifecycle.log`, one JSON line for each script with `"action":"verify-advisory"` and `"outcome":"success"` or `"outcome":"failure"`. The `params` field contains `check=<script-name>` and the `reason` field contains the script output. |
+
+Cumulus Linux provides one example script, `10-failed-or-restarted-services.sh`, which reports any `systemd` service that fails or restarts after boot.
+
+The following example script is a minimal custom check that confirms a count of established BGP sessions:
+
+```
+#!/bin/bash
+# /usr/lib/cumulus/upgrade-verify.d/50-bgp-established.sh
+expected=4
+actual=$(sudo vtysh -c 'show bgp summary json' | python3 -c \
+  'import json,sys; d=json.load(sys.stdin); print(sum(1 for p in d.get("ipv4Unicast",{}).get("peers",{}).values() if p["state"]=="Established"))')
+if [ "$actual" -lt "$expected" ]; then
+    echo "bgp: $actual of $expected IPv4 peers established"
+    exit 1
+fi
+exit 0
+```
+
+The built-in and custom checks run one time, right after the new partition boots and the platform services are up.
+
+#### Install a Custom Check on the New Partition
+
+The verification check runs on the new partition after it boots and reads the scripts from that partition's own `/usr/lib/cumulus/upgrade-verify.d/` directory. A script that exists only on the running partition does not run. Add the script to the new (second) partition after you install the image and before you run `boot-next`:
+
+1. Install the image on the other partition:
+
+   ```
+   cumulus@switch:~$ nv action install system image files cumulus-linux-5.19.0-mlx-amd64.bin
+   ```
+
+2. Mount the new partition. The partition labels are `CL-SYSTEM-1` and `CL-SYSTEM-2`; use the label of the partition that is not the running partition:
+
+   ```
+   cumulus@switch:~$ sudo mkdir -p /mnt/new
+   cumulus@switch:~$ sudo mount $(sudo blkid -t PARTLABEL=CL-SYSTEM-2 -o device) /mnt/new
+   ```
+
+3. Copy the script to the new partition, make it executable, and unmount the partition:
+
+   ```
+   cumulus@switch:~$ sudo install -m 0755 50-bgp-established.sh /mnt/new/usr/lib/cumulus/upgrade-verify.d/
+   cumulus@switch:~$ sudo umount /mnt/new
+   ```
+
+4. Set the boot partition and reboot the switch into the new partition:
+
+   ```
+   cumulus@switch:~$ nv action boot-next system image other
+   ```
+
+After the reboot, check the result in the lifecycle log:
+
+```
+cumulus@switch:~$ sudo grep verify-advisory /var/log/cumulus-lifecycle.log
+```
+
+### Troubleshoot an Optimized Image Upgrade
+
+If an optimized image upgrade fails, check the following files and logs:
+
+| What | Where | Notes |
+| ---- | ----- | ----- |
+| Lifecycle log | `/var/log/cumulus-lifecycle.log` | Append-only, one JSON line for each action (install, reconcile, verify, boot-commit, cancel, rollback). Fields are `action`, `outcome`, `xid`, `from`, `to`, `partitions`, `params`, `reason`, `actor`, and `interface`. |
+| Trace log | `/var/log/cumulus-upgrade-trace.log` | A step-by-step trace of the upgrade services. Tracing is disabled if the `/var/lib/cumulus/upgrade/no-trace` file exists. |
+| Current state | `/var/lib/cumulus/upgrade/state` | One line with the state, transaction ID, target partition, and direction. The states are `IDLE`, `SWITCHING`, `RECONCILING`, `VERIFYING`, `COMMITTING`, and `ROLLING_BACK`. `UNKNOWN` means the file is missing or corrupted. |
+| Step journal | `/var/lib/cumulus/upgrade/<xid>/journal` | One line for each completed step. A journal that stops partway shows where the upgrade failed. |
+| Service logs | `journalctl -u cumulus-upgrade-reconcile -u cumulus-upgrade-verify -u cumulus-boot-commit -b` | Use `-b -1` for the previous boot if the switch rolled back. |
+
+To start troubleshooting, run the following commands:
+
+```
+cumulus@switch:~$ sudo cat /var/lib/cumulus/upgrade/state
+cumulus@switch:~$ sudo tail -n 30 /var/log/cumulus-lifecycle.log
+cumulus@switch:~$ sudo ls /var/lib/cumulus/upgrade/
+cumulus@switch:~$ sudo cat /var/lib/cumulus/upgrade/<xid>/journal
+cumulus@switch:~$ sudo journalctl -u cumulus-upgrade-reconcile -u cumulus-upgrade-verify -u cumulus-boot-commit -b
+```
+
+Find the `xid` in the state file or in the failing lifecycle log line, then read the lines for that `xid` in order.
+
+The following table shows common situations:
+
+| Symptom | Meaning | What to check |
+| ------- | ------------- | ------------- |
+| The switch booted back to the old image after the upgrade. | The verification check failed and rolled back automatically. | The `reason` field of the `verify` line with `"outcome":"failure"` in the lifecycle log, and `journalctl -b -1 -u cumulus-upgrade-verify`. |
+| The state is `RECONCILING` or `VERIFYING` and does not change. | A service did not finish. | `systemctl status cumulus-upgrade-reconcile cumulus-upgrade-verify`, and the journal for the last completed step. |
+| The state is `UNKNOWN`. | The state file is missing or cannot be parsed. | Contact support with a `cl-support` file. Do not edit the file by hand. |
+| The upgrade command is refused. | An earlier transaction is still open. | Run `cat /var/lib/cumulus/upgrade/state`, then finish, commit, or cancel the transaction (`nv action cancel system image`). |
+| An advisory check reported a failure. | A custom or shipped `verify.d` script returned a non-zero exit code. | Run `grep verify-advisory /var/log/cumulus-lifecycle.log`, then run the named script by hand. |
+
+To collect data for support, run `cl-support` after the failure. Support looks first at the lifecycle log, the trace log, and the `/var/lib/cumulus/upgrade/` directory.
+
 ## Package Upgrade
 
 Cumulus Linux completely embraces the Linux and Debian upgrade workflow, where you use an installer to install a base image, then perform any upgrades within that release train with package upgrade. Any packages that change after the base install get upgraded in place from the repository. All switch configuration files remain untouched, or in rare cases merged during the package upgrade.

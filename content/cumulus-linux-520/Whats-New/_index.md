@@ -13,9 +13,7 @@ This document supports the Cumulus Linux 5.20 release, and lists new features an
 Cumulus Linux 5.20.0 includes new features and improvements, provides bug fixes, and includes a fix for CVE-2026-98432.
 
 {{%notice infonopad%}}
-Cumulus Linux 5.20.0 passes testing and validation as part of the Spectrum-X reference architecture release 2.4.
-
-For a list of approved product releases, refer to the {{<exlink url="https://docs.nvidia.com/networking/software/spectrumx-solution-stack/index.html" text="NVIDIA Spectrum-X Validated Solution Stack">}}.
+Cumulus Linux 5.20.0 passes testing and validation as part of the Spectrum-X reference architecture release 2.4. For a list of approved product releases, refer to the {{<exlink url="https://docs.nvidia.com/networking/software/spectrumx-solution-stack/index.html" text="NVIDIA Spectrum-X Validated Solution Stack">}}.
 {{%/notice%}}
 
 ### New Features and Enhancements
@@ -43,7 +41,7 @@ Before you upgrade to Cumulus Linux 5.20, review the following considerations.
 ### Upgrade Requirements
 
 You can use {{<link url="Upgrading-Cumulus-Linux/#optimized-image-upgrade" text="optimized image upgrade">}} to upgrade the switch to Cumulus Linux 5.20 from the following releases.
-- 5.17.0, 5.18.0, 5.18.1, 5.18.2, 5.18.3 (with ISSU warm boot)
+- 5.17.0, 5.18.0, 5.18.1, 5.18.2, 5.18.3, and 5.19 (with ISSU warm boot)
 
 {{%notice infonopad%}}
 - For the SN6600-LD switch, you can upgrade to Cumulus Linux 5.20 only from Cumulus Linux 5.18.3 or later. 
@@ -62,13 +60,11 @@ If you currently use `apt-get upgrade`, `apt-get dist-upgrade`, or apt-based aut
 - ONIE install for initial deployment.
 - Patching for targeted fixes.
 {{%/notice%}}
-
-<!-- REVIEW: The new installer spec (5.20) says there is no in-place path from 5.19 or earlier to 5.20 (ONIE install only), that neither apt nor A/B upgrade crosses the layout change, and that cl-image-upgrade refuses on the new layout. The Upgrade Requirements section above still lists optimized image upgrade from 5.17 and 5.18 to 5.20 (and omits 5.19). Resolve with engineering and update Upgrade Requirements, Upgrading-Cumulus-Linux.md, and this section. Delete this comment before publishing. -->
-
+<!--
 ### New Installer and Disk Layout
 
 Cumulus Linux 5.20 uses a new installer and disk layout. There is no in-place upgrade path from Cumulus Linux 5.19 or earlier; use an {{<link url="Upgrading-Cumulus-Linux/#onie-image-upgrade" text="ONIE install">}} (`onie-install -a -i <image> -t <startup.yaml>`) to upgrade. Until A/B upgrade is available on the new layout, every version change on a 5.20 switch is an ONIE install. The first boot after an install updates the ASIC firmware, and the management interface and SSH are not available until the update completes. Refer to {{<link url="Installing-a-New-Cumulus-Linux-Image-with-ONIE/#read-only-image-and-layered-root-filesystem" text="Read-Only Image and Layered Root Filesystem">}}.
-
+-->
 ### Spectrum-6 BMC Requirements
 
 {{%notice warning%}}

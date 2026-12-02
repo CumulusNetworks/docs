@@ -32,7 +32,6 @@ For a list of approved product releases, refer to the {{<exlink url="https://doc
 - {{<link url="Monitoring-Interfaces-and-Transceivers-with-NVUE/#manage-laser-source-firmware" text="Laser source (ELS) firmware install on CPO switches">}}
 - NVUE
   - {{<link url="Monitoring-Interfaces-and-Transceivers-with-NVUE/#amber-phy-health-management" text="PHY link recovery counters">}} 
-  - 
 - Telemetry
   - {{<link url="New-and-Updated-Telemetry-Metrics" text="PHY link recovery metrics (OTEL and gNMI">}}
   - {{<link url="New-and-Updated-Telemetry-Metrics" text="PFC watchdog metrics (OTEL and gNMI)">}}

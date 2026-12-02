@@ -405,6 +405,8 @@ rx-cdr-state                      15
 phy-manager-link-enabled          6130       
 core-to-phy-link-enabled          754        
 zero-hist                         0          
+total-successful-recovery-events  0
+total-unsuccessful-recovery-events 0
 linkdown-reason-code-local        -1         
 linkdown-reason-status-local      N/A        
 linkdown-reason-code-remote       -1         
@@ -423,6 +425,10 @@ Datapath State
     6     0          
     7     0
 ```
+
+<!-- REVIEW: Drafted from the PHY Link Recovery functional spec (rev 2.0, section "CL 5.20 | FR 5364841 PHY Recovery Counters Telemetry"). The spec gives only an output snippet ("total-successful-recovery-events 0 total-unsuccessful-recovery-events 0") and does not say where the fields appear in the output; I placed them after zero-hist, and the example above is hand-edited, not captured. The spec also says Cumulus Linux "shows the existing total-successful-recovery-events and adds total-unsuccessful-recovery-events", which is ambiguous: I treated both as new in 5.20. Confirm placement, column alignment, and the Spectrum-6 restriction. Delete this comment before publishing. -->
+
+The `total-successful-recovery-events` and `total-unsuccessful-recovery-events` fields show the number of PHY link recovery events, in decimal, since the last port reset. The counters do not clear when the link goes down and the command does not clear them. These counters are available on Spectrum-6 switches only; on other switches, the fields show `N/A`.
 
 In the text output, the `ethernet-compliance-code`, `ext-ethernet-compliance-code`, `active-set-host-compliance-code`, and `active-set-media-compliance-code` fields show the standard name that Cumulus Linux decodes from the code instead of the raw value. The following excerpt shows these fields:
 

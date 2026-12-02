@@ -405,6 +405,8 @@ rx-cdr-state                      15
 phy-manager-link-enabled          6130       
 core-to-phy-link-enabled          754        
 zero-hist                         0          
+total-successful-recovery-events  0
+total-unsuccessful-recovery-events 0
 linkdown-reason-code-local        -1         
 linkdown-reason-status-local      N/A        
 linkdown-reason-code-remote       -1         
@@ -423,6 +425,10 @@ Datapath State
     6     0          
     7     0
 ```
+
+<!-- REVIEW: Drafted from the PHY Link Recovery functional spec (rev 2.0, section "CL 5.20 | FR 5364841 PHY Recovery Counters Telemetry"). The spec gives only an output snippet ("total-successful-recovery-events 0 total-unsuccessful-recovery-events 0") and does not say where the fields appear in the output; I placed them after zero-hist, and the example above is hand-edited, not captured. The spec also says Cumulus Linux "shows the existing total-successful-recovery-events and adds total-unsuccessful-recovery-events", which is ambiguous: I treated both as new in 5.20. Confirm placement, column alignment, and the Spectrum-6 restriction. Delete this comment before publishing. -->
+
+The `total-successful-recovery-events` and `total-unsuccessful-recovery-events` fields show the number of PHY link recovery events, in decimal, since the last port reset. The counters do not clear when the link goes down and the command does not clear them. These counters are available on Spectrum-6 switches only; on other switches, the fields show `N/A`.
 
 In the text output, the `ethernet-compliance-code`, `ext-ethernet-compliance-code`, `active-set-host-compliance-code`, and `active-set-media-compliance-code` fields show the standard name that Cumulus Linux decodes from the code instead of the raw value. The following excerpt shows these fields:
 
@@ -898,7 +904,6 @@ tx-bias-current      1     6.750 mA        8.500 mA        8.000 mA        6.000
                      4     6.750 mA        8.500 mA        8.000 mA        6.000 mA        5.492 mA 
 ```
 
-<!-- NOT SUPPORTED IN 5.19, commented out 2026-10-30 (Ilia Yanover: 5.19 does not officially support CPO). To restore, remove this comment wrapper and undo the escapes: put the inner comment delimiters (written with a slash inserted) and the Hugo shortcodes (written with a slash and asterisk) back to normal.
 ## Show CPO Module and Laser Source Information
 
 On a switch with co-packaged optics (CPO), the optics sit inside the switch ASIC package instead of in pluggable modules in the front panel ports, so optical data no longer maps to a single port. Cumulus Linux exposes this hardware through two new commands: `nv show platform cpo`, which holds the CPO modules, and `nv show platform laser-source`, which holds the external laser sources (ELS). Use these commands to inspect module state, per-channel optical power, and per-laser health when you suspect an optical fault.
@@ -1128,6 +1133,122 @@ threshold:
     low-warning : 9.0
 ```
 
+### Manage Laser Source Firmware
+
+On a CPO switch, you can stage laser source firmware files on the switch and install them on one laser source or on a range of laser sources. The firmware commands are available on the SN5800-LD, SN5810-LD, SN6800-LD, and SN6810-LD switches. On any other platform, the commands are unknown.
+
+- A laser source firmware file must have a name that ends in `.bin`.
+- There is no `nv set` configuration for laser source firmware, and the install action has no `force`, `skip-reboot`, or `skip-version-check` option.
+
+The switch stores laser source firmware files in the `/etc/fae_platform_firmware/laser-source/` directory. Use the following commands to manage the files:
+
+| Command | Description |
+| ------- | ----------- |
+| `nv action fetch platform laser-source firmware <remote-url>` | Copies a firmware file from a remote server to the switch. The URL supports scp, sftp, ftp, https, and `file:///<path>`. |
+| `nv show platform laser-source firmware` | Shows the firmware files on the switch. |
+| `nv show platform laser-source firmware files` | Shows each firmware file and its path. |
+| `nv action rename platform laser-source firmware files <file> <new-name>` | Renames a firmware file. The new name must end in `.bin`. |
+| `nv action delete platform laser-source firmware files <file>` | Deletes a firmware file. |
+| `nv action upload platform laser-source firmware files <file> <remote-url>` | Copies a firmware file from the switch to a remote server. |
+| `nv show platform laser-source <laser-source-id> firmware` | Shows the firmware version and upgrade status of a laser source. |
+| `nv action install platform laser-source <laser-source-id> firmware files <file>` | Installs a firmware file on a laser source, or on a range or list of laser sources. |
+
+The following example fetches a firmware file from a remote server:
+
+```
+cumulus@switch:~$ nv action fetch platform laser-source firmware scp://user:password@host/dir/els-fw1.bin
+Action executing ...
+Fetching file ...
+File fetched successfully
+Action succeeded
+```
+
+If the file name does not end in `.bin`, the action fails:
+
+```
+cumulus@switch:~$ nv action fetch platform laser-source firmware scp://user:password@host/dir/els-fw1.mfa2
+Action executing ...
+Error: Action failed with the following issue:
+Unsupported firmware file type '.mfa2'. '.bin' is expected.
+```
+
+To show the firmware files on the switch, run the `nv show platform laser-source firmware files` command:
+
+```
+cumulus@switch:~$ nv show platform laser-source firmware files
+Available Firmware Files  File Path
+------------------------  --------------------------------------------------
+els-fw1.bin               /etc/fae_platform_firmware/laser-source/els-fw1.bin
+els-fw2.bin               /etc/fae_platform_firmware/laser-source/els-fw2.bin
+```
+
+To show the firmware version and upgrade status of a laser source, run the `nv show platform laser-source <laser-source-id> firmware` command:
+
+```
+cumulus@switch:~$ nv show platform laser-source els3 firmware
+                    operational
+------------------  -----------
+actual-firmware     70.230.13
+fw-upgrade-status   OK
+fw-upgrade-error-msg  N/A
+```
+
+To rename, delete, or upload a firmware file:
+
+```
+cumulus@switch:~$ nv action rename platform laser-source firmware files els-fw1.bin els-70.230.13.bin
+cumulus@switch:~$ nv action delete platform laser-source firmware files els-70.230.13.bin
+cumulus@switch:~$ nv action upload platform laser-source firmware files els-fw1.bin scp://user:password@host/dir/
+```
+
+The rename action fails if the new name does not end in `.bin` or if a file with the new name already exists. The delete and rename actions fail if the file is not on the switch.
+
+#### Install Laser Source Firmware
+
+To install a firmware file on a laser source, run the `nv action install platform laser-source <laser-source-id> firmware files <file>` command. The following example installs firmware on els1:
+
+```
+cumulus@switch:~$ nv action install platform laser-source els1 firmware files els-eoptolink-70.240.1.bin
+Installing firmware: els-eoptolink-70.240.1.bin
+Installation complete, verifying...
+els1: Installed FW: 70.240.1
+Action succeeded
+```
+
+To install the firmware on a range of laser sources, specify the range with a hyphen, such as `els1-8`, or a list, such as `els1-3,7`. The switch burns the laser sources in parallel and prints one result line for each laser source, followed by a summary. The switch skips a laser source that already runs the firmware version and a laser source that is not present:
+
+```
+cumulus@switch:~$ nv action install platform laser-source els1-8 firmware files els-eoptolink-70.240.1.bin
+Burning firmware on els1-8 (8 laser sources). This takes several minutes and cannot be interrupted - please wait for it to complete.
+Installing firmware: els-eoptolink-70.240.1.bin
+Installation complete, verifying...
+Firmware burn complete: 3 burned, 4 already up-to-date, 1 skipped, 0 failed
+els1: Firmware version 70.240.1 is already installed on the laser source
+els2: Firmware version 70.240.1 is already installed on the laser source
+els3: Firmware version 70.240.1 is already installed on the laser source
+els4: Installed FW: 70.240.1
+els5: Installed FW: 70.240.1
+els6: Installed FW: 70.240.1
+els7: Firmware version 70.240.1 is already installed on the laser source
+els8: Laser source is not present.
+Action succeeded
+```
+
+After the burn, the switch verifies the firmware version of each laser source. If a laser source does not report the expected version, the action fails and shows the reason for that laser source:
+
+```
+cumulus@switch:~$ nv action install platform laser-source els2-3 firmware files els-eoptolink-70.240.1.bin
+Burning firmware on els2-3 (2 laser sources). This takes several minutes and cannot be interrupted - please wait for it to complete.
+Installing firmware: els-eoptolink-70.240.1.bin
+Installation complete, verifying...
+Firmware burn complete: 0 burned, 0 already up-to-date, 0 skipped, 2 failed
+Error: Action failed with the following issues:
+els2: Expected to have 70.240.1 FW version on the laser source, but current FW version is 70.230.13.
+els3: Expected to have 70.240.1 FW version on the laser source, but current FW version is 70.230.13.
+```
+
+The install action fails before the burn if the laser source does not exist or if the firmware file is not on the switch. Run the install action during a maintenance window, and wait for it to complete; you cannot interrupt a burn. To confirm the new version, run the `nv show platform laser-source` command.
+
 ### Upgrade Notes
 
 When you upgrade a switch that has CPO hardware, Cumulus Linux detects the hardware and uses the CPO display automatically. You do not need to enable anything.
@@ -1135,4 +1256,4 @@ When you upgrade a switch that has CPO hardware, Cumulus Linux detects the hardw
 The scope of the data the transceiver commands return changes on CPO hardware: the switch reports CPO modules instead of front panel transceivers. Adjust any configuration file or script that parses `nv show platform transceiver` output on a CPO switch to use the `nv show platform cpo` and `nv show platform laser-source` commands instead. The output format does not change; it remains key-value pairs.
 
 To export the same data to a monitoring system, see {{</* link url="Open-Telemetry-Export/#platform-statistics" text="Platform Statistics" */>}}.
--->
+

@@ -962,6 +962,8 @@ multiplier               99
 
 To show if PFC watchdog is on and to show the status for each traffic class, run the `nv show interface <interface-id> qos pfc-watchdog` command:
 
+<!-- REVIEW: Drafted from the "PFC Watchdog and Queue Telemetry Export (xAI)" functional spec (rev 0.1 initial draft, 2026-11-30; FR 4856490). The spec shows the new column as "Recovery Count" in a different table layout than this page's existing output ("traffic-class status deadlock-count"); I kept this page's layout and added a recovery-count column, with values I chose that follow the spec's rule (deadlock-count minus recovery-count is 1 for a traffic class in DEADLOCK, otherwise 0). Replace with captured output. The spec marks the clear behavior as a proposal (open item OI-5: whether clear also resets recovery-count, or a separate parameter is added) and says the design is not approved. Delete this comment before publishing. -->
+
 ```
 cumulus@switch:~$ nv show interface swp1 qos pfc-watchdog
                  operational  applied 
@@ -970,22 +972,26 @@ state            enabled      enabled
 
 PFC WD Status 
 =========================== 
-    traffic-class  status    deadlock-count 
-    -------------  --------  -------------- 
+    traffic-class  status    deadlock-count  recovery-count 
+    -------------  --------  --------------  -------------- 
 
-    0              OK        0 
-    1              OK        3 
-    2              DEADLOCK  2  
-    3              OK        0 
-    4              OK        0 
-    5              OK        0 
-    6              OK        0 
-    7              DEADLOCK  3 
+    0              OK        0               0 
+    1              OK        3               3 
+    2              DEADLOCK  2               1 
+    3              OK        0               0 
+    4              OK        0               0 
+    5              OK        0               0 
+    6              OK        0               0 
+    7              DEADLOCK  3               2 
 ```
+
+The `deadlock-count` is the number of times the traffic class entered the deadlock state (PFC watchdog mitigation). The `recovery-count` is the number of times the traffic class left the deadlock state (mitigation exit). The `nv show interface <interface-id> qos pfc-watchdog -o json` command shows the `recovery-count` value for each traffic class.
+
+The switch resets both counts when you disable PFC watchdog on the interface, when `switchd` restarts or the switch reboots, and when you clear the counts. ISSU preserves the counts.
 
 To show PFC watchdog data for a specific traffic class, run the `nv show interface <interface-id> qos pfc-watchdog status <traffic-class>` command.
 
-To clear the PFC watchdog `deadlock-count` on an interface, run the `nv action clear interface <interface-id> qos pfc-watchdog deadlock-count` command.
+To clear the PFC watchdog `deadlock-count` and `recovery-count` on an interface, run the `nv action clear interface <interface-id> qos pfc-watchdog deadlock-count` command. If a traffic class is in the deadlock state when you run the command, the switch sets its `deadlock-count` to 1 and its `recovery-count` to 0; otherwise, it sets both counts to 0.
 
 ## Congestion Control (ECN)
 
@@ -2802,10 +2808,16 @@ Qos Port Statistics
     Counter             Receive  Transmit
     ------------------  -------  --------
     ecn-marked-packets  n/a      0       
+    hoq-discards        n/a      0       
+    hoq-stall-discards  n/a      0       
     mc-buffer-discards  n/a      0       
     pause-frames        0        0
 ... 
 ```
+
+<!-- REVIEW: From the PFC watchdog and queue telemetry export spec (rev 0.1 draft): "HOQ Discards" and "HOQ Stall Discards" rows are new in the port statistics output (receive n/a, transmit shown), and the NVUE clear for QoS counters rebases only the CLI view of these counters while gNMI and OTEL show the raw SDK values (spec section 3.6). The spec writes the command as "nv show interface <if> qos counters port-stats" while this page uses "counters qos port-stats"; I kept this page's form and used the lowercase hyphenated row names this page uses. Spec open item OI-8 says the CLI source might change if the kernel interface cannot take the new fields. The spec also adds an optional rx-pause-transitions column to the PFC statistics, but only if SDK and firmware confirm Spectrum-4 and Spectrum-6 support (OI-1); I did not document it. Delete this comment before publishing. -->
+
+The `hoq-discards` and `hoq-stall-discards` counters show the packets the switch discards because of head-of-queue timeout and head-of-queue stall on the interface. These counters are for the interface; the switch does not count them for each traffic class.
 
 ## Clear QoS Buffers
 

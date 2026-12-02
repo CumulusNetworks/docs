@@ -540,6 +540,7 @@ Cumulus Linux supports adaptive routing with:
 - Switches with the Spectrum-4 and later ASIC.
 - Adaptive routing eligible {{<link url="RDMA-over-Converged-Ethernet-RoCE" text="RoCE2" >}} unicast traffic.
 - VXLAN-encapsulated RoCE traffic.
+- RoCE traffic that PSP or IPsec encrypts, when the NIC marks the traffic with a DSCP value; see {{<link url="#adaptive-routing-classification-by-dscp" text="Adaptive Routing Classification by DSCP">}}.
 - Layer 3 interfaces.
 - Next hop router interfaces in the default VRF.
 - The NVIDIA Spectrum-X networking platform, which accelerates AI network performance. For information about NVIDIA Spectrum-X, refer to {{<exlink url="https://www.nvidia.com/en-in/networking/spectrumx/" text="NVIDIA Spectrum-X networking platform" >}}.
@@ -743,6 +744,105 @@ Reload `switchd` with the `sudo systemctl reload switchd.service` command.
 
 {{< /tab >}}
 {{< /tabs >}}
+
+### Adaptive Routing Classification by DSCP
+
+<!-- REVIEW: Drafted from the "FR5238474 AR DSCP Classification (PSP)" functional spec (FR 5238474, 5.20). The spec gives no quality label (Beta or GA); confirm. The spec describes no NVUE command: it says to provide ar_profile_custom.conf directly or as an NVUE flexible snippet, then select the custom profile with an existing NVUE command, which it writes as "nv set router adaptive-routing profile-custom". This page uses "nv set router adaptive-routing profile profile-custom"; confirm the syntax. The spec also says a customer-supplied custom file must carry the intended Spectrum-X (Spectrum-6) thresholds because the custom profile replaces the hardened grading profile; I wrote no threshold values. Delete this comment before publishing. -->
+
+By default, Cumulus Linux treats a packet as adaptive routing eligible only when it is RoCEv2 traffic with the BTH.AR bit set (in the outer header or in the inner header of a VXLAN tunnel). When PSP or IPsec encrypts RDMA traffic, the BTH header moves into the encrypted payload, so the switch cannot see the bit and forwards the traffic with static ECMP instead of adaptive routing.
+
+If the NIC copies the adaptive routing flag into the cleartext IP DSCP field, you can configure the DSCP values that identify adaptive routing eligible traffic. The switch then classifies a packet that matches a configured value as adaptive routing eligible, in addition to the existing BTH.AR classification. A packet that matches neither criterion uses static ECMP.
+
+You configure two lists of DSCP values:
+
+| Parameter | Description |
+| --------- | ----------- |
+| `ar.c.dscp` | The DSCP values of the outer IP header that make a packet adaptive routing eligible. |
+| `ar.c.i.dscp` | The DSCP values of the inner IP header of a tunneled packet (VXLAN or IP-in-IP) that make a packet adaptive routing eligible. |
+
+Each parameter takes a comma separated list of up to 64 values between 0 and 63. The default is an empty list, which disables DSCP classification. Both IPv4 and IPv6 packets match. The switch ignores whitespace around values and removes duplicate values with a warning.
+
+DSCP classification requires a switch with the Spectrum-4 or later ASIC and the adaptive routing custom profile. Cumulus Linux reads the parameters only when you select `profile-custom`. There is no separate setting to enable the feature; DSCP classification is active when at least one list is not empty.
+
+To configure DSCP classification, first {{<link url="#enable-adaptive-routing" text="enable adaptive routing" >}} and select the custom profile:
+
+```
+cumulus@switch:~$ nv set router adaptive-routing enable on
+cumulus@switch:~$ nv set router adaptive-routing profile profile-custom
+cumulus@switch:~$ nv config apply
+```
+
+Cumulus Linux reads the custom profile from the `/etc/cumulus/switchd.d/ar_profile_custom.conf` file. The following example matches outer DSCP values 21, 25, and 27, and inner DSCP values 29 and 31:
+
+{{< tabs "TabID2380 ">}}
+{{< tab "NVUE Commands ">}}
+
+1. Create a flexible snippet in `yaml` format that sets `ar.c.dscp` and `ar.c.i.dscp`:
+
+   ```
+   cumulus@switch:~$ sudo nano /home/cumulus/ar-dscp.yaml
+   - set:
+       system:
+         config:
+           snippet:
+             ar-dscp:
+               file: "/etc/cumulus/switchd.d/ar_profile_custom.conf"
+               content: |
+                 ar.c.dscp = 21,25,27
+                 ar.c.i.dscp = 29,31
+   ```
+
+2. Patch the configuration with the fully qualified path to the file:
+
+   ```
+   cumulus@switch:~$ nv config patch /home/cumulus/ar-dscp.yaml
+   ```
+
+3. Apply the configuration:
+
+   ```
+   cumulus@switch:~$ nv config apply
+   ```
+
+{{< /tab >}}
+{{< tab "Linux Commands ">}}
+
+Edit the `/etc/cumulus/switchd.d/ar_profile_custom.conf` file:
+
+```
+cumulus@switch:~$ sudo nano /etc/cumulus/switchd.d/ar_profile_custom.conf
+ar.c.dscp = 21,25,27
+ar.c.i.dscp = 29,31
+```
+
+Reload `switchd` with the `sudo systemctl reload switchd.service` command. The reload applies only the values that changed and does not affect forwarding.
+
+{{< /tab >}}
+{{< /tabs >}}
+
+To add or remove values, edit the list and reload `switchd`. To check the configured values, read the following files:
+
+```
+cumulus@switch:~$ cat /cumulus/switchd/config/ar/c/dscp
+21,25,27
+cumulus@switch:~$ cat /cumulus/switchd/config/ar/c/i/dscp
+29,31
+```
+
+<!-- REVIEW: The values shown above are my example output; the spec gives the file paths but no sample output. Also, the spec names a read-only node /cumulus/switchd/run/adaptive-routing/dscp_classification (applied lists, last error, and per-entry counters on Spectrum-4 and Spectrum-5) with no sample output; I did not document it. Capture real output before adding it. Delete this comment before publishing. -->
+
+Adaptive routing DSCP classification has the following considerations:
+
+- You list exact DSCP values, not a bit mask. The end-to-end map uses the lowest DSCP bit as the adaptive routing flag, but TCP also uses DSCP values 0 to 8, including odd values. List only the code points that mark adaptive routing traffic, such as 25, 33, and 49.
+- Cumulus Linux supports adaptive routing profile 0 only. All DSCP matches use the same profile as the BTH.AR classification.
+- Selecting the custom profile replaces the hardened grading profile with the profile 0 parameters in the file. The custom file must carry the thresholds you intend to use.
+- DSCP is the only match criterion. You cannot combine DSCP with another field, such as a layer 4 port.
+- On a Spectrum-6 switch, DSCP classification uses two of the four adaptive routing classifiers, so no further classifiers are available for other features while the lists are set.
+- DSCP classification restores adaptive routing eligibility only. Functions that depend on the BTH header, such as BTH-based hashing, elephant flow detection keyed on the BTH, and RoCE validation, are not available for encrypted traffic.
+- You are responsible for consistent DSCP marking on the NICs, and for the QoS trust and mapping of the DSCP values to the intended switch priority on every hop. When you set only `ar.c.dscp` on spine switches, keep the VXLAN DSCP encapsulation action at the default (`derive`).
+- A list that is not correct can make traffic that is not adaptive routing traffic eligible, which can reorder packets, or leave adaptive routing traffic on static ECMP. The switch has no data plane indication of wrongly marked traffic.
+- Switches with the Spectrum-1, Spectrum-2, or Spectrum-3 ASIC do not support adaptive routing. These switches ignore the parameters and log a warning.
+- Before you downgrade to a release that does not support DSCP classification, you do not need to remove the parameters; the earlier release ignores them and the traffic uses static ECMP. An ISSU downgrade is supported only when both lists are empty; otherwise, use a cold restart.
 
 <!-- NO LONGER SUPPORTED IN 5.19
 ### ECMP Group Segregation

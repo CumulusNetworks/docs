@@ -28,7 +28,7 @@ To obtain a complete list of open source packages included in Cumulus Linux 5.19
 
 ## BIOS and CPLD Versions
 
-The following table lists the BIOS and CPLD for each switch model in the Cumulus Linux 5.19.0 release.
+The following table lists the minimum BIOS and CPLD version for each switch model in the Cumulus Linux 5.19.0 release.
 
 | Model Number | CPU | ASIC | BIOS | CPLD |
 | ------------ | --- | ---- | ---- | ---- |

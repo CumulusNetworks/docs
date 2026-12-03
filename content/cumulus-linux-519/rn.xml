@@ -1105,12 +1105,6 @@ cumulus@switch:~$ sudo ethtool -s swp1 speed 100000 autoneg off lanes 2
 <td></td>
 </tr>
 <tr>
-<td>5413843</td>
-<td>When both ends of a link are NVIDIA Spectrum-4 switches, CMIS VDM pre-FEC BER and other FEC-based values read from particular transceiver modules are zero.</td>
-<td>5.17.0-5.19.0</td>
-<td></td>
-</tr>
-<tr>
 <td>5411600</td>
 <td>Telemetry services remain inactive after {{switchd}} recovers from a failed restart, causing some telemetry metrics to stop updating.</td>
 <td>5.19.0</td>

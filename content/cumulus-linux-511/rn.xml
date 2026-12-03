@@ -181,12 +181,6 @@ To work around this issue, verify system boot mode with the {{nv show system reb
 <td>5.16.0-5.19.0</td>
 </tr>
 <tr>
-<td>4721298, 4937854</td>
-<td>When node or VM migration occurs between the MLAG pair and the EVPN-MH pair, the MLAG MAC database becomes out of sync with kernel FDB. The migrated MAC addresses remain as local in MLAG MAC database whereas in the kernel, all MAC addresses are updated correctly as remote with the layer 2 next hop ID. To work around this issue, flap the MLAG bond interface to clear the MLAG local database.</td>
-<td>5.11.0-5.15.3</td>
-<td>5.9.5, 5.16.0-5.19.0</td>
-</tr>
-<tr>
 <td>4647646, 4652641, 4652642</td>
 <td>If you configure policy-based routing (PBR) rules for more than 32 interfaces, only the rules assigned to the first 32 interfaces are installed in the kernel. </td>
 <td>4.4.2-5.14.0</td>
@@ -1071,6 +1065,11 @@ sxd_kernel: Health-Check: new failure (dev=1, severity='Fatal', cause=10 ['SDK t
 <td>4963273, 4640898</td>
 <td>The PTM daemon implementation experiences an issue with book keeping of LLDP neighbors discovered over a link. If LLDP neighbor information (such as hostname) changes more than once, the switch experiences a memory leak.</td>
 <td>5.11.2-5.11.5</td>
+</tr>
+<tr>
+<td>4937855, 4937854, 4721298</td>
+<td>When node or VM migration occurs between the MLAG pair and the EVPN-MH pair, the MLAG MAC database becomes out of sync with kernel FDB. The migrated MAC addresses remain as local in MLAG MAC database whereas in the kernel, all MAC addresses are updated correctly as remote with the layer 2 next hop ID. To work around this issue, flap the MLAG bond interface to clear the MLAG local database.</td>
+<td>5.11.0-5.11.5</td>
 </tr>
 <tr>
 <td>4850552, 4850551, 4714845</td>

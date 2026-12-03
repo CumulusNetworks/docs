@@ -17,7 +17,7 @@ The Cumulus Linux 5.15.0 release includes updates to NVUE commands. These change
 
 ## What's New in Cumulus Linux 5.9.6
 
-Cumulus Linux 5.9.6 provides provides a fix for CVE-2026-98432.
+Cumulus Linux 5.9.6 provides a fix for CVE-2026-98432.
 
 ## What's New in Cumulus Linux 5.9.5
 

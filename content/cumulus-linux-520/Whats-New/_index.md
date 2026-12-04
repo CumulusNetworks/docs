@@ -25,6 +25,7 @@ Cumulus Linux 5.20.0 passes testing and validation as part of the Spectrum-X ref
 - {{<link url="Upgrading-Cumulus-Linux/#full-resource-mode-issu" text="Full Resource Mode ISSU">}}
 - {{<link url="Bonding-Link-Aggregation/#lacp-independent-control" text="LACP independent control on bond members">}}
 - {{<link url="Equal-Cost-Multipath-Load-Sharing/#adaptive-routing-classification-by-dscp" text="Adaptive routing classification by DSCP">}}
+- {{<link url="Equal-Cost-Multipath-Load-Sharing/#adaptive-routing-eligibility-counters" text="Adaptive routing eligibility counters">}}
 - {{<link url="Quality-of-Service/#pfc-watchdog" text="PFC watchdog recovery count and head-of-queue discard counters">}}
 - {{<link url="Installing-a-New-Cumulus-Linux-Image-with-ONIE/#read-only-image-and-layered-root-filesystem" text="New installer with a read-only image and layered root filesystem">}}
 - {{<link url="Monitoring-Interfaces-and-Transceivers-with-NVUE/#manage-laser-source-firmware" text="Laser source (ELS) firmware install on CPO switches">}}
@@ -33,6 +34,7 @@ Cumulus Linux 5.20.0 passes testing and validation as part of the Spectrum-X ref
 - Telemetry
   - {{<link url="New-and-Updated-Telemetry-Metrics" text="PHY link recovery metrics (OTEL and gNMI">}}
   - {{<link url="New-and-Updated-Telemetry-Metrics" text="PFC watchdog metrics (OTEL and gNMI)">}}
+  - {{<link url="New-and-Updated-Telemetry-Metrics" text="Adaptive routing eligibility counter metrics (OTEL and gNMI)">}}
 
 ## Release Considerations
 

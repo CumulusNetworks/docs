@@ -26,6 +26,7 @@ Cumulus Linux 5.20.0 passes testing and validation as part of the Spectrum-X ref
 - {{<link url="Bonding-Link-Aggregation/#lacp-independent-control" text="LACP independent control on bond members">}}
 - {{<link url="Equal-Cost-Multipath-Load-Sharing/#adaptive-routing-classification-by-dscp" text="Adaptive routing classification by DSCP">}}
 - {{<link url="Equal-Cost-Multipath-Load-Sharing/#adaptive-routing-eligibility-counters" text="Adaptive routing eligibility counters">}}
+- {{<link url="Quality-of-Service/#pfc-receive-only" text="PFC receive only profile without a lossless pool">}}
 - {{<link url="Quality-of-Service/#pfc-watchdog" text="PFC watchdog recovery count and head-of-queue discard counters">}}
 - {{<link url="Installing-a-New-Cumulus-Linux-Image-with-ONIE/#read-only-image-and-layered-root-filesystem" text="New installer with a read-only image and layered root filesystem">}}
 - {{<link url="Monitoring-Interfaces-and-Transceivers-with-NVUE/#manage-laser-source-firmware" text="Laser source (ELS) firmware install on CPO switches">}}

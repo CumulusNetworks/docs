@@ -1187,6 +1187,8 @@ The switch collects and exports statistics for IPv4, IPv6, layer 2, and layer 4 
 
 The switch collects and exports the adaptive routing, SRv6, and packet trimming statistics when you configure the `nv set system telemetry ai-ethernet-stats export state enabled` command.
 
+<!-- REVIEW: The two adaptive routing eligibility metrics at the end of the table come from the VT test plan for FR 4904179 (FS rev 0.21 draft, not retrieved); names are the FS proposal and can change with YANG. The test plan names both "adaptive-routing-stats export" and "ai-ethernet-stats export" as the gate; I kept ai-ethernet-stats, which this section uses. The series are omitted, not exported as 0, when the switch cannot read the counter. Delete this comment before publishing. -->
+
 | Metric | Description |
 | ---------- | ------- |
 | `nvswitch_ar_congestion_changes`  | Number of adaptive routing egress port selections. The counter increments for each eligible packet that leaves an ECMP port with adaptive routing enabled. Despite the metric name, the counter does not count congestion events or link-down events.|
@@ -1203,6 +1205,8 @@ The switch collects and exports the adaptive routing, SRv6, and packet trimming 
 | `nvswitch_interface_tc_trimmed_drop_unicast_pkts [interface][tc]` | Number of packets that were trimmed and dropped on the interface and traffic class. Spectrum-6 only. |
 | `nvswitch_qos_spxm_notify_sender_link_down_pkts` | Number of packets that matched the back-to-sender classifier on link down, both while the route is still in hardware and after FRR withdraws it. Counts notifications the switch attempted, not notifications the switch confirmed the sender received. Spectrum-6 only. |
 | `nvswitch_qos_notify_sender_trimmed_link_down_pkts` | Number of those packets the switch trimmed and sent as a back-to-sender notification. Spectrum-6 only. |
+| `nvswitch_interface_sp_ar_eligible_rx_pkts [interface][sp]` | Number of received RoCEv2 packets that the classifier marks as eligible for adaptive routing, for the interface and switch priority. To see this metric you must enable adaptive routing eligibility counters and eligible packet counting. |
+| `nvswitch_interface_sp_ar_ineligible_rx_pkts [interface][sp]` | Number of received RoCEv2 packets that the classifier does not mark as eligible for adaptive routing, for the interface and switch priority. To see this metric you must enable adaptive routing eligibility counters. |
 
 {{%notice note%}}
 `nvswitch_ar_congestion_changes` is a cumulative counter that only increases. Adaptive routing selects an egress port for each packet, so the counter tracks packet forwarding instead of congestion:

@@ -24,6 +24,7 @@ Cumulus Linux 5.20.0 passes testing and validation as part of the Spectrum-X ref
 - {{<link url="Multi-ASIC-Switches" text="Multi-ASIC target and interface names">}}
 - {{<link url="Upgrading-Cumulus-Linux/#full-resource-mode-issu" text="Full Resource Mode ISSU">}}
 - {{<link url="Bonding-Link-Aggregation/#lacp-independent-control" text="LACP independent control on bond members">}}
+- {{<link url="Equal-Cost-Multipath-Load-Sharing/#lag-hash-randomizer" text="LAG hash randomizer disabled by default on Spectrum-6 and later">}}
 - {{<link url="Equal-Cost-Multipath-Load-Sharing/#adaptive-routing-classification-by-dscp" text="Adaptive routing classification by DSCP">}}
 - {{<link url="Equal-Cost-Multipath-Load-Sharing/#adaptive-routing-eligibility-counters" text="Adaptive routing eligibility counters">}}
 - {{<link url="Quality-of-Service/#pfc-receive-only" text="PFC receive only profile without a lossless pool">}}

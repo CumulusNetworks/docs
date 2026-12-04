@@ -614,11 +614,42 @@ Reload `switchd` with the `sudo systemctl reload switchd.service` command.
 
 ### LAG Hash Randomizer
 
-When you enable adaptive routing, Cumulus Linux enables the LAG hash randomizer, which enables packet spraying on layer 3 bonds on the switch for adaptive routing eligible packets coming from the network and destined towards the NICs. This switch functionality aids the packet load balancer on the NICs for end-to-end performance and fully integrates with adaptive routing for congestion avoidance and load balancing, preserving in-order delivery for non-adaptive routing traffic while maximizing bandwidth utilization for adaptive routing flows.
+<!-- REVIEW: Drafted from the "Remove the default AR hash-randomizer ACL on Spectrum-6 and later" functional spec (FR 5357922, rev 0.2, 25 Nov 2026, CL 5.20). The spec says Spectrum-4 and Spectrum-5 keep the current default and Spectrum-5 is internal, so I named Spectrum-4 only; Spectrum-6 "and later" is written as Spectrum-6 or later. The spec describes a file key only (no NVUE command, no quality label); there is no NVUE equivalent, so confirm whether to document the Linux file edit here or only in a knowledge base article ("insurance policy; LAG random hash is not used in Spectrum-X deployments today"). The spec says setting the key to FALSE disables the LAG randomizer on every chip but documents the operator step for Spectrum-6 only; I documented Spectrum-6 only. The previous text said the randomizer is supported on static layer 3 bonds only; I kept that sentence, confirm it still applies. The spec describes the upgrade effect on a Spectrum-6 switch coming from 5.19 or earlier (no ISSU on Spectrum-6 in 5.19), and says an operator-set key survives A/B upgrade and warm boot because the file stays on disk. Delete this comment before publishing. -->
+
+The LAG hash randomizer enables packet spraying on layer 3 bonds on the switch for adaptive routing eligible packets coming from the network and destined towards the NICs. This switch functionality aids the packet load balancer on the NICs for end-to-end performance and fully integrates with adaptive routing for congestion avoidance and load balancing, preserving in-order delivery for non-adaptive routing traffic while maximizing bandwidth utilization for adaptive routing flows.
 
 Leaf switches use the LAG hash randomizer if there is more than one link connected between the switch and the NIC, and there is a bond configured between the switch and the NIC.
 
 LAG hash randomizer is supported on a Spectrum-4 or later and only for static layer 3 bonds.
+
+The default depends on the ASIC:
+- On a Spectrum-4 switch, Cumulus Linux enables the LAG hash randomizer when you enable adaptive routing. You do not need to configure anything.
+- On a Spectrum-6 or later switch, Cumulus Linux disables the LAG hash randomizer by default, and does not install the internal ingress ACL that implements it. The ASIC spreads adaptive routing lookups across its pipes without the ACL, so the ACL adds a lookup for every adaptive routing packet and no benefit.
+
+To enable the LAG hash randomizer on a Spectrum-6 or later switch:
+
+1. Edit the `/etc/cumulus/switchd.d/switchd_misc.conf` file and set the `adaptive_routing.lag_hash_random_enable` option to `TRUE`:
+
+   ```
+   cumulus@switch:~$ sudo nano /etc/cumulus/switchd.d/switchd_misc.conf
+   adaptive_routing.lag_hash_random_enable = TRUE
+   ```
+
+2. Reload `switchd`:
+
+   ```
+   cumulus@switch:~$ sudo systemctl reload switchd
+   ```
+
+The switch installs the ACL with the LAG hash randomizer action only. The reload re-reads the configuration file and does not restart `switchd`.
+
+To return to the default, delete the option or set it to `FALSE`, then reload `switchd`. The switch removes the ACL. The switch also removes the ACL when you disable adaptive routing.
+
+{{%notice note%}}
+- Cumulus Linux does not write the `adaptive_routing.lag_hash_random_enable` option to the `switchd_misc.conf` file. When you set the option, the setting persists across reboot, warm boot, and A/B upgrade because the file stays on the switch.
+- When you upgrade a Spectrum-6 or later switch from Cumulus Linux 5.19 or earlier, the LAG hash randomizer is disabled after the upgrade unless the `switchd_misc.conf` file already sets `adaptive_routing.lag_hash_random_enable` to `TRUE`.
+- A release earlier than 5.20 enables the LAG hash randomizer when the option is absent from the file.
+{{%/notice%}}
 
 ### Link Utilization
 

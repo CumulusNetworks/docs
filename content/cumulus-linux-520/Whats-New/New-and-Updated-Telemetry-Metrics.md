@@ -96,6 +96,18 @@ The following paths are for PHY link recovery counters on Spectrum-6 physical in
 | `/interfaces/interface[name=<swp>]/phy/recovery-information/state/total-unsuccessful-recovery-events` | Total number of unsuccessful PHY link recovery events. |
 
 {{< /tab >}}
+{{< tab "Adaptive Routing Eligibility Counters">}}
+
+<!-- REVIEW: Adaptive routing eligibility counter paths from the VT test plan for FR 4904179 (FS rev 0.21 draft); names are the FS proposal and can change with YANG. Confirm subscription modes, which the test plan does not state. Delete this comment before publishing. -->
+
+The following paths are for adaptive routing eligibility counters on physical interfaces.
+
+| Path | Description |
+| ---- | ----------- |
+| `/qos/interfaces/interface[interface-id=<swp>]/switch-priority[priority=<sp>]/state/counters/in-ar-eligible-pkts` | Number of received RoCEv2 packets that the classifier marks as eligible for adaptive routing. |
+| `/qos/interfaces/interface[interface-id=<swp>]/switch-priority[priority=<sp>]/state/counters/in-ar-ineligible-pkts` | Number of received RoCEv2 packets that the classifier does not mark as eligible for adaptive routing. |
+
+{{< /tab >}}
 {{< /tabs >}}
 
 For information about gNMI, refer to {{<link url="gNMI-Streaming" text="gNMI Streaming">}}.
@@ -154,6 +166,16 @@ The following metrics are for PHY link recovery counters on Spectrum-6 physical 
 | ---- | ----------- |
 | `nvswitch_interface_phy_stats_total_successful_recovery_events` | Total number of successful PHY link recovery events. |
 | `nvswitch_interface_phy_stats_total_unsuccessful_recovery_events` | Total number of unsuccessful PHY link recovery events. |
+
+{{< /tab >}}
+{{< tab "Adaptive Routing Eligibility Counters">}}
+
+The following metrics are for adaptive routing eligibility counters on physical interfaces. Each metric has the `interface` and `sp` (switch priority) labels.
+
+| Name | Description |
+| ---- | ----------- |
+| `nvswitch_interface_sp_ar_eligible_rx_pkts` | Number of received RoCEv2 packets that the classifier marks as eligible for adaptive routing. |
+| `nvswitch_interface_sp_ar_ineligible_rx_pkts` | Number of received RoCEv2 packets that the classifier does not mark as eligible for adaptive routing. |
 
 {{< /tab >}}
 {{< /tabs >}}

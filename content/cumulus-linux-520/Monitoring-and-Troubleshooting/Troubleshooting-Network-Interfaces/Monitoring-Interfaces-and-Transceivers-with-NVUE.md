@@ -1142,7 +1142,9 @@ The switch stores laser source firmware files in the `/etc/fae_platform_firmware
 | `nv action rename platform laser-source firmware files <file> <new-name>` | Renames a firmware file. The new name must end in `.bin`. |
 | `nv action delete platform laser-source firmware files <file>` | Deletes a firmware file. |
 | `nv action upload platform laser-source firmware files <file> <remote-url>` | Copies a firmware file from the switch to a remote server. |
+| `nv show platform laser-source firmware files <file>` | Shows one firmware file and its path. |
 | `nv show platform laser-source <laser-source-id> firmware` | Shows the firmware version and upgrade status of a laser source. |
+| `nv show platform laser-source <laser-source-id> firmware files` | Shows the same firmware files and paths as the switch-wide command, for one laser source. |
 | `nv action install platform laser-source <laser-source-id> firmware files <file>` | Installs a firmware file on a laser source, or on a range or list of laser sources. |
 
 The following example fetches a firmware file from a remote server:

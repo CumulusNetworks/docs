@@ -614,11 +614,42 @@ Reload `switchd` with the `sudo systemctl reload switchd.service` command.
 
 ### LAG Hash Randomizer
 
-When you enable adaptive routing, Cumulus Linux enables the LAG hash randomizer, which enables packet spraying on layer 3 bonds on the switch for adaptive routing eligible packets coming from the network and destined towards the NICs. This switch functionality aids the packet load balancer on the NICs for end-to-end performance and fully integrates with adaptive routing for congestion avoidance and load balancing, preserving in-order delivery for non-adaptive routing traffic while maximizing bandwidth utilization for adaptive routing flows.
+<!-- REVIEW: Drafted from the "Remove the default AR hash-randomizer ACL on Spectrum-6 and later" functional spec (FR 5357922, rev 0.2, 25 Nov 2026, CL 5.20). The spec says Spectrum-4 and Spectrum-5 keep the current default and Spectrum-5 is internal, so I named Spectrum-4 only; Spectrum-6 "and later" is written as Spectrum-6 or later. The spec describes a file key only (no NVUE command, no quality label); there is no NVUE equivalent, so confirm whether to document the Linux file edit here or only in a knowledge base article ("insurance policy; LAG random hash is not used in Spectrum-X deployments today"). The spec says setting the key to FALSE disables the LAG randomizer on every chip but documents the operator step for Spectrum-6 only; I documented Spectrum-6 only. The previous text said the randomizer is supported on static layer 3 bonds only; I kept that sentence, confirm it still applies. The spec describes the upgrade effect on a Spectrum-6 switch coming from 5.19 or earlier (no ISSU on Spectrum-6 in 5.19), and says an operator-set key survives A/B upgrade and warm boot because the file stays on disk. Delete this comment before publishing. -->
+
+The LAG hash randomizer enables packet spraying on layer 3 bonds on the switch for adaptive routing eligible packets coming from the network and destined towards the NICs. This switch functionality aids the packet load balancer on the NICs for end-to-end performance and fully integrates with adaptive routing for congestion avoidance and load balancing, preserving in-order delivery for non-adaptive routing traffic while maximizing bandwidth utilization for adaptive routing flows.
 
 Leaf switches use the LAG hash randomizer if there is more than one link connected between the switch and the NIC, and there is a bond configured between the switch and the NIC.
 
 LAG hash randomizer is supported on a Spectrum-4 or later and only for static layer 3 bonds.
+
+The default depends on the ASIC:
+- On a Spectrum-4 switch, Cumulus Linux enables the LAG hash randomizer when you enable adaptive routing. You do not need to configure anything.
+- On a Spectrum-6 or later switch, Cumulus Linux disables the LAG hash randomizer by default, and does not install the internal ingress ACL that implements it. The ASIC spreads adaptive routing lookups across its pipes without the ACL, so the ACL adds a lookup for every adaptive routing packet and no benefit.
+
+To enable the LAG hash randomizer on a Spectrum-6 or later switch:
+
+1. Edit the `/etc/cumulus/switchd.d/switchd_misc.conf` file and set the `adaptive_routing.lag_hash_random_enable` option to `TRUE`:
+
+   ```
+   cumulus@switch:~$ sudo nano /etc/cumulus/switchd.d/switchd_misc.conf
+   adaptive_routing.lag_hash_random_enable = TRUE
+   ```
+
+2. Reload `switchd`:
+
+   ```
+   cumulus@switch:~$ sudo systemctl reload switchd
+   ```
+
+The switch installs the ACL with the LAG hash randomizer action only. The reload re-reads the configuration file and does not restart `switchd`.
+
+To return to the default, delete the option or set it to `FALSE`, then reload `switchd`. The switch removes the ACL. The switch also removes the ACL when you disable adaptive routing.
+
+{{%notice note%}}
+- Cumulus Linux does not write the `adaptive_routing.lag_hash_random_enable` option to the `switchd_misc.conf` file. When you set the option, the setting persists across reboot, warm boot, and A/B upgrade because the file stays on the switch.
+- When you upgrade a Spectrum-6 or later switch from Cumulus Linux 5.19 or earlier, the LAG hash randomizer is disabled after the upgrade unless the `switchd_misc.conf` file already sets `adaptive_routing.lag_hash_random_enable` to `TRUE`.
+- A release earlier than 5.20 enables the LAG hash randomizer when the option is absent from the file.
+{{%/notice%}}
 
 ### Link Utilization
 
@@ -937,6 +968,57 @@ state                       enabled       enabled
 ```
 
 To show adaptive routing configuration for an interface, run the `nv show interface <interface-id> router adaptive-routing`.
+
+### Adaptive Routing Eligibility Counters
+
+<!-- REVIEW: Drafted from the VT test plan "CL5.20 VT Testplan | 4904179 | Spectrum-X | New metrics to determine proportion of received packets eligible for adaptive routing per interface/TC" (FR 4904179), not from the functional specification. The test plan cites "AR eligibility counters functional specification, rev 0.21 draft, 23 Nov 2026" (Dev Jon Harrison, Arch Reda Haddad), which I could not retrieve; please send it. The test plan says the command names are the FS proposal and "move with YANG", so every command, gNMI path, and metric name here is unverified. The test plan gives no quality label (Beta or GA); confirm. It also shows no sample output for the show commands, so I wrote none. Delete this comment before publishing. -->
+
+Adaptive routing eligibility counters show the proportion of received RoCEv2 packets that the adaptive routing classifier marks as eligible for adaptive routing, for each interface and switch priority. Use the counters to find NICs that do not mark packets on a switch where adaptive routing is on globally.
+
+The counters count received RoCEv2 packets (UDP destination port 4791) and split the count by the adaptive routing classifier mark:
+- Eligible packets are packets that the classifier marks for adaptive routing.
+- Ineligible packets are RoCEv2 packets that the classifier does not mark.
+
+Counting does not change forwarding. A rising counter does not show that the switch sprayed the packet. Enabling the counters on an interface does not enable adaptive routing on that interface. You must enable adaptive routing globally before you enable the counters.
+
+To enable the counters on an interface, run the `nv set interface <interface-id> router adaptive-routing eligibility-counters state enabled` command. The default is `disabled`.
+
+The following example enables the counters on swp1:
+
+```
+cumulus@leaf01:mgmt:~$ nv set interface swp1 router adaptive-routing eligibility-counters state enabled
+cumulus@leaf01:mgmt:~$ nv config apply
+```
+
+You can set the following global options. The options apply to every interface where you enable the counters:
+
+| Option | Description |
+| ------ | ----------- |
+| `nv set router adaptive-routing eligibility-counters ineligible-packets enabled`<br>`nv set router adaptive-routing eligibility-counters ineligible-packets disabled` | Counts ineligible packets. The default is `enabled`. |
+| `nv set router adaptive-routing eligibility-counters eligible-packets enabled`<br>`nv set router adaptive-routing eligibility-counters eligible-packets disabled` | Counts eligible packets. The default is `disabled`. |
+| `nv set router adaptive-routing eligibility-counters switch-priority <0-7 list>` | Sets the switch priorities to count, for example `3,4`. The default is `3`. |
+| `nv set router adaptive-routing eligibility-counters header` | Sets the header to match. You can specify `outer`, which matches UDP destination port 4791 in the outer header, `inner`, which matches the inner UDP destination port 4791, or `both`, which matches either header. A packet matches only one header. The default is `outer`. |
+
+To count packets in both marking states, enable both `eligible-packets` and `ineligible-packets`.
+
+When you change an option or disable and enable the counters on an interface, the switch recreates the counters and the hardware counts start at 0.
+
+To show the counters, run the `nv show router adaptive-routing eligibility-counters` command for the switch, or the `nv show interface <interface-id> router adaptive-routing eligibility-counters` command for an interface. The output includes the status of the counters (`active`, `resource-exhausted`, or `install-failed`), the time of the last clear, the count for each switch priority, and, when you count both marking states, the eligible percent. The switch show output also lists the interfaces where you enable the counters and the totals for the active interfaces.
+
+To reset the displayed counts, run the `nv action clear router adaptive-routing eligibility-counters` command for the switch, or the `nv action clear interface <interface-id> router adaptive-routing eligibility-counters` command for an interface. The clear action affects the NVUE show output only; gNMI and OTEL continue to report the raw hardware counters.
+
+The switch exports the counters with OTEL and gNMI when you enable telemetry export with the `nv set system telemetry ai-ethernet-stats export state enabled` command. Refer to {{<link url="New-and-Updated-Telemetry-Metrics" text="New and Updated Telemetry Metrics">}}.
+
+{{%notice note%}}
+- Eligibility counters require a switch with the Spectrum-4 ASIC or later. The switch refuses the configuration on Spectrum-3 and earlier switches.
+- You can enable the counters on physical interfaces only. The switch refuses the configuration on bonds, bond members, subinterfaces, `lo`, and `eth0`.
+- The switch refuses the configuration if adaptive routing is off globally, or if you disable both eligible and ineligible counting.
+- Outer and inner header matches share one counter, and IPv4 and IPv6 packets share one counter. The output has no separate series for each header or address family.
+- Counters are for each switch. On a multi-ASIC switch, each ASIC has its own counters; there is no total for the whole system.
+- If the switch cannot install the counters, because ACL resources are exhausted, the interface status shows `resource-exhausted` or `install-failed`, and the switch does not report a count of 0.
+- Warm boot (ISSU) preserves the counters and the NVUE baseline from the clear action. A `switchd` restart or reboot recreates the counters and the counts start at 0.
+- The eligibility counters use an ingress ACL. The switch evaluates this ACL before user ACLs, so a user ACL that later drops a packet does not stop the count.
+{{%/notice%}}
 
 ## Considerations
 

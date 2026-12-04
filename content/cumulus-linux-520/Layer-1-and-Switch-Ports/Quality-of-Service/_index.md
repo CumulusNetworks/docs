@@ -712,6 +712,38 @@ switch-priority  3
 small-packet-probability 60 
 ```
 
+### PFC Receive Only
+
+<!-- REVIEW: Drafted from the "Functional Specification PFC with Tx Disabled and Rx Enabled" (rev 0.1, 23 Nov 2026, Uday Kumar Talluri, CL 5.20). The spec gives no quality label (Beta or GA); confirm. The spec says the relaxation applies only when every configured PFC profile under "nv set qos pfc" has tx explicitly disabled; it does not say whether the default-global profile, which has tx enabled by default, counts as a configured profile. If it does, the example below also needs "nv set qos pfc default-global tx disable". Confirm and test. The spec lists no sample output and no error text for the rejected cases; I wrote none. The spec says it applies on every platform where PFC is supported; I stated no platform limits. Delete this comment before publishing. -->
+
+A PFC profile that sets `tx` to `disable` and `rx` to `enable` makes the switch honor PFC pause frames from the peer on the configured switch priorities, but never send them. Because the switch never sends pause frames, it does not need lossless headroom or a lossless service pool for these priorities. You do not need to configure a lossless traffic pool (`default-lossless` or `roce-lossless`), advanced lossless buffers, or RoCE lossless mode (`lossless` or `lossless-single-ipool`) to apply a receive only profile.
+
+The following example creates a receive only PFC profile for switch priority 3 and applies it to swp1:
+
+{{< tabs "TabID2660 ">}}
+{{< tab "NVUE Commands ">}}
+
+```
+cumulus@switch:~$ nv set qos pfc rx-only-pfc switch-priority 3
+cumulus@switch:~$ nv set qos pfc rx-only-pfc tx disable
+cumulus@switch:~$ nv set qos pfc rx-only-pfc rx enable
+cumulus@switch:~$ nv set interface swp1 qos pfc profile rx-only-pfc
+cumulus@switch:~$ nv config apply
+```
+
+{{< /tab >}}
+{{< /tabs >}}
+
+{{%notice note%}}
+- You must explicitly set `tx` to `disable`. A profile that does not set `tx` keeps the default of `enable` and requires a lossless pool.
+- If any PFC profile on the switch has `tx` enabled, the lossless pool requirement applies to the whole switch, even when other profiles are receive only.
+- If you change the `tx` setting of a receive only profile to `enable`, `nv config apply` fails unless you configure a lossless pool, advanced lossless buffers, or RoCE lossless mode first.
+- Link pause profiles are not affected and continue to require the flow control service pool.
+- The switch honors pause frames only if the peer sends them. For a receive only profile, the `nv show interface <interface-id> qos pfc counters` output shows received pause frames and always shows 0 transmitted pause frames.
+- A receive only profile provides no back-pressure protection for traffic that enters this switch.
+- If you downgrade to a release earlier than 5.20 while a receive only PFC profile is configured and there is no lossless pool, the earlier release rejects the configuration. Before you downgrade, configure a lossless pool or remove the receive only profile.
+{{%/notice%}}
+
 ### Lossless Headroom Based on Small Packet Probability
 
 Cumulus Linux calculates the headroom size for lossless priority groups based on the assumption that all packets are small (64 bytes). The switch assumes a 100 percent probability of such packets arriving at line rate. As a result, the configured headroom is often larger than necessary, as traffic typically consists of a mix of packet sizes.

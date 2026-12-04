@@ -938,6 +938,57 @@ state                       enabled       enabled
 
 To show adaptive routing configuration for an interface, run the `nv show interface <interface-id> router adaptive-routing`.
 
+### Adaptive Routing Eligibility Counters
+
+<!-- REVIEW: Drafted from the VT test plan "CL5.20 VT Testplan | 4904179 | Spectrum-X | New metrics to determine proportion of received packets eligible for adaptive routing per interface/TC" (FR 4904179), not from the functional specification. The test plan cites "AR eligibility counters functional specification, rev 0.21 draft, 23 Nov 2026" (Dev Jon Harrison, Arch Reda Haddad), which I could not retrieve; please send it. The test plan says the command names are the FS proposal and "move with YANG", so every command, gNMI path, and metric name here is unverified. The test plan gives no quality label (Beta or GA); confirm. It also shows no sample output for the show commands, so I wrote none. Delete this comment before publishing. -->
+
+Adaptive routing eligibility counters show the proportion of received RoCEv2 packets that the adaptive routing classifier marks as eligible for adaptive routing, for each interface and switch priority. Use the counters to find NICs that do not mark packets on a switch where adaptive routing is on globally.
+
+The counters count received RoCEv2 packets (UDP destination port 4791) and split the count by the adaptive routing classifier mark:
+- Eligible packets are packets that the classifier marks for adaptive routing.
+- Ineligible packets are RoCEv2 packets that the classifier does not mark.
+
+Counting does not change forwarding. A rising counter does not show that the switch sprayed the packet. Enabling the counters on an interface does not enable adaptive routing on that interface. You must enable adaptive routing globally before you enable the counters.
+
+To enable the counters on an interface, run the `nv set interface <interface-id> router adaptive-routing eligibility-counters state enabled` command. The default is `disabled`.
+
+The following example enables the counters on swp1:
+
+```
+cumulus@leaf01:mgmt:~$ nv set interface swp1 router adaptive-routing eligibility-counters state enabled
+cumulus@leaf01:mgmt:~$ nv config apply
+```
+
+You can set the following global options. The options apply to every interface where you enable the counters:
+
+| Option | Description |
+| ------ | ----------- |
+| `nv set router adaptive-routing eligibility-counters ineligible-packets enabled`<br>`nv set router adaptive-routing eligibility-counters ineligible-packets disabled` | Counts ineligible packets. The default is `enabled`. |
+| `nv set router adaptive-routing eligibility-counters eligible-packets enabled`<br>`nv set router adaptive-routing eligibility-counters eligible-packets disabled` | Counts eligible packets. The default is `disabled`. |
+| `nv set router adaptive-routing eligibility-counters switch-priority <0-7 list>` | Sets the switch priorities to count, for example `3,4`. The default is `3`. |
+| `nv set router adaptive-routing eligibility-counters header` | Sets the header to match. You can specify `outer`, which matches UDP destination port 4791 in the outer header, `inner`, which matches the inner UDP destination port 4791, or `both`, which matches either header. A packet matches only one header. The default is `outer`. |
+
+To count packets in both marking states, enable both `eligible-packets` and `ineligible-packets`.
+
+When you change an option or disable and enable the counters on an interface, the switch recreates the counters and the hardware counts start at 0.
+
+To show the counters, run the `nv show router adaptive-routing eligibility-counters` command for the switch, or the `nv show interface <interface-id> router adaptive-routing eligibility-counters` command for an interface. The output includes the status of the counters (`active`, `resource-exhausted`, or `install-failed`), the time of the last clear, the count for each switch priority, and, when you count both marking states, the eligible percent. The switch show output also lists the interfaces where you enable the counters and the totals for the active interfaces.
+
+To reset the displayed counts, run the `nv action clear router adaptive-routing eligibility-counters` command for the switch, or the `nv action clear interface <interface-id> router adaptive-routing eligibility-counters` command for an interface. The clear action affects the NVUE show output only; gNMI and OTEL continue to report the raw hardware counters.
+
+The switch exports the counters with OTEL and gNMI when you enable telemetry export with the `nv set system telemetry ai-ethernet-stats export state enabled` command. Refer to {{<link url="New-and-Updated-Telemetry-Metrics" text="New and Updated Telemetry Metrics">}}.
+
+{{%notice note%}}
+- Eligibility counters require a switch with the Spectrum-4 ASIC or later. The switch refuses the configuration on Spectrum-3 and earlier switches.
+- You can enable the counters on physical interfaces only. The switch refuses the configuration on bonds, bond members, subinterfaces, `lo`, and `eth0`.
+- The switch refuses the configuration if adaptive routing is off globally, or if you disable both eligible and ineligible counting.
+- Outer and inner header matches share one counter, and IPv4 and IPv6 packets share one counter. The output has no separate series for each header or address family.
+- Counters are for each switch. On a multi-ASIC switch, each ASIC has its own counters; there is no total for the whole system.
+- If the switch cannot install the counters, because ACL resources are exhausted, the interface status shows `resource-exhausted` or `install-failed`, and the switch does not report a count of 0.
+- Warm boot (ISSU) preserves the counters and the NVUE baseline from the clear action. A `switchd` restart or reboot recreates the counters and the counts start at 0.
+- The eligibility counters use an ingress ACL. The switch evaluates this ACL before user ACLs, so a user ACL that later drops a packet does not stop the count.
+{{%/notice%}}
+
 ## Considerations
 
 ### IPv6 Next Hop Preference

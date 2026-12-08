@@ -1065,6 +1065,12 @@ cumulus@switch:~$ sudo ethtool -s swp1 speed 100000 autoneg off lanes 2
 <td></td>
 </tr>
 <tr>
+<td>5447156</td>
+<td>In deployments where multiple BGP next hops share a connected subnet and one of those next hops is also tracked by another daemon, a single link flap can cause routes through another next hop on that subnet to disappear and never recover automatically. This leaves affected BGP routes out of both the FRR RIB and kernel, causing traffic loss until you restart the BGP daemon or re-add the BGP neighbor.</td>
+<td>5.19.0</td>
+<td></td>
+</tr>
+<tr>
 <td>5440931</td>
 <td>In Cumulus Linux 5.19.0, the switch compresses histogram snapshot files to save disk space on platforms with a large number of interfaces. The NetQ 5.3 agent cannot process the compressed files. If you configure a histogram snapshot file on a switch running Cumulus Linux 5.19.0, the NetQ agent stops sending histogram data to the NetQ server.</td>
 <td>5.19.0</td>
@@ -1111,12 +1117,6 @@ cumulus@switch:~$ sudo ethtool -s swp1 speed 100000 autoneg off lanes 2
 <td></td>
 </tr>
 <tr>
-<td>5389894</td>
-<td>Recreating a numbered IPv6 iBGP subinterface causes BGP to look healthy even though routing is broken underneath. After you delete the interface and add it back, the BGP neighbor still appears Established and keeps the same link-local next hop address, but the learned route is no longer treated as valid and disappears from the routing table. To work around this issue, clear the BGP session on the neighbor with the {{nv action clear vrf &lt;vrf-id&gt; router bgp neighbor &lt;ipv6-address&gt;}} command.</td>
-<td>5.19.0</td>
-<td></td>
-</tr>
-<tr>
 <td>5376361, 5447155</td>
 <td>{{switchd}} restarts repeatedly because internal SDK threads stop responding, resulting in BGP flaps and about 23 minutes of network recovery time per event.</td>
 <td>5.11.4-5.19.0</td>
@@ -1133,18 +1133,6 @@ In an EVPN multihoming configuration, a remote MAC address remains programmed in
 <td>5372506</td>
 <td>On a multi-lane CPO port, the {{l1-show}} command only shows the first TX and RX power reading instead of showing one reading for each lane.</td>
 <td>5.18.0-5.19.0</td>
-<td></td>
-</tr>
-<tr>
-<td>5368931, 5447156</td>
-<td>In deployments where multiple BGP next hops share a connected subnet and one of those next hops is also tracked by another daemon, a single link flap can cause routes through another next hop on that subnet to disappear and never recover automatically. This leaves affected BGP routes out of both the FRR RIB and kernel, causing traffic loss until you restart the BGP daemon or re-add the BGP neighbor.</td>
-<td>5.19.0</td>
-<td></td>
-</tr>
-<tr>
-<td>5365656</td>
-<td>After a warm boot, if one multi-hop BGP neighbor stays down, new and changed routes might be held for up to two minutes at a time repeatedly until that neighbor comes back. During each wait the switch does not install those routes or send them on. This occurs when Suppress Route Advertisement is enabled ({{nv set router bgp wait-for-install enabled}}) and the down neighbor is still expected to finish graceful restart.</td>
-<td>5.19.0</td>
 <td></td>
 </tr>
 <tr>
@@ -2560,7 +2548,7 @@ This failure disrupts DHCPv6 service for all downstream interfaces served by tha
 <td>5.18.0-5.18.3</td>
 </tr>
 <tr>
-<td>5200160, 5215402, 5221596, 5440882</td>
+<td>5200160, 5215402, 5221596</td>
 <td>During an optimized image upgrade, the configuration restore step copies the files in {{/etc/hw-management-thermal/}} from the previous release onto the new partition. These files do not contain the settings that Cumulus Linux requires to select the current thermal control algorithm, so the switch runs the previous algorithm instead. That algorithm does not apply the transceiver temperature setpoint or the module temperature cap, so the fan curve follows the transceivers' own factory temperature limits instead of the configured values.</td>
 <td>5.16.6</td>
 </tr>

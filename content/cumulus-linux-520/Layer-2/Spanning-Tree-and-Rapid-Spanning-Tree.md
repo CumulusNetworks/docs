@@ -290,6 +290,12 @@ cumulus@switch:~$ sudo mstpctl setportpathcost br_default swp1 4000
 
 ### PVRST Bridge Priority
 
+<!-- REVIEW: From Redmine bug 5352263 (note 21 and the 2026-12-07 reopening). Prerequisite note and timer rules are documentation-only; the NVUE changes the bug proposes (apply-time warning or rejection in RSTP mode, reworded "No PVRST configuration found" error, multiple-of-4096 check at nv set time) are not in the 5.20.0.0005 image per QA, so this page describes the current behavior. Update the note if engineering ships them. Delete this comment before publishing. -->
+
+{{%notice note%}}
+PVRST settings for each VLAN take effect only when the bridge is in PVRST mode. NVUE accepts, applies, and saves these settings while the bridge is in the default RSTP mode, but the switch does not program them, and `nv show bridge domain <bridge-id> stp vlan <vlan-id>` returns `No PVRST configuration found`. Before you configure PVRST settings, run the `nv set bridge domain <bridge-id> stp mode pvrst` command. See {{<link url="#configure-the-mode-for-a-vlan-aware-bridge" text="Configure the Mode for a VLAN-aware Bridge">}}.
+{{%/notice%}}
+
 You can set the spanning tree bridge priority for a VLAN. The priority must be a number between 4096 and 61440 and must be a multiple of 4096. The default value is 32768.
 
 {{< tabs "TabID520 ">}}
@@ -393,23 +399,29 @@ cumulus@switch:~$ ifreload -a
 
 ### PVRST Timers
 
+{{%notice note%}}
+The bridge must be in PVRST mode for the timers to take effect. Refer to {{<link url="#pvrst-bridge-priority" text="PVRST Bridge Priority">}}.
+{{%/notice%}}
+
 You can set the following PVRST timers:
 - *Max age*, which is the maximum amount of time the switch retains STP information before discarding it. You can set a value between 6 and 40 seconds. The default value is 20 seconds.
 - *Hello time*, which is how often to broadcast hello messages to other switches. You can set a value between 1 and 10 seconds. The default value is 2 seconds.
 - *Forward delay*, which is the delay before changing the spanning tree state from blocking to forwarding. You can set a value between 4 and 30 seconds. The default value is 15 seconds.
 
 {{%notice note%}}
-The max age timer must be equal to or less than two times the forward delay minus one second (`bridge max age <= 2 * bridge forward delay - 1 second`).
+The PVRST timers must meet the following rules:
+- The max age timer must be equal to or less than two times the forward delay minus one second (`bridge max age <= 2 * (bridge forward delay - 1 second)`).
+- The max age timer must be equal to or more than two times the hello time plus one second (`bridge max age >= 2 * (bridge hello time + 1 second)`).
 {{%/notice%}}
 
 {{< tabs "TabID549 ">}}
 {{< tab "NVUE Commands ">}}
 
-The following example sets the max age to 6 seconds, the hello time to 4 seconds, and the forward delay to 4 seconds for VLAN 10, 20, and 30.
+The following example sets the max age to 6 seconds, the hello time to 1 second, and the forward delay to 4 seconds for VLAN 10, 20, and 30.
 
 ```
 cumulus@switch:~$ nv set bridge domain br_default stp vlan 10,20,30 max-age 6
-cumulus@switch:~$ nv set bridge domain br_default stp vlan 10,20,30 hello-time 4 
+cumulus@switch:~$ nv set bridge domain br_default stp vlan 10,20,30 hello-time 1
 cumulus@switch:~$ nv set bridge domain br_default stp vlan 10,20,30 forward-delay 4
 cumulus@switch:~$ nv config apply
 ```
@@ -421,7 +433,7 @@ To set the PVRST timers for a range of VLANs, use a hyphen (-). For example `nv 
 
 Add the `bridge-stp-vlan-maxage`, `bridge-stp-vlan-hello`, and `bridge-stp-vlan-fdelay` parameters under the bridge stanza in the `/etc/network/interfaces` file, then run the `ifreload -a` command.
 
-The following example sets the max age to 6 seconds, the hello time to 4 seconds, and the forward delay to 4 seconds for VLAN 10, 20, and 30.
+The following example sets the max age to 6 seconds, the hello time to 1 second, and the forward delay to 4 seconds for VLAN 10, 20, and 30.
 
 ```
 cumulus@switch:~$ sudo nano /etc/network/interfaces
@@ -436,7 +448,7 @@ iface br_default
     bridge-stp yes
     mstpctl-pvrst-mode yes
     bridge-stp-vlan-priority 10=4096
-    bridge-stp-vlan-hello 10=4 20=4 30=4
+    bridge-stp-vlan-hello 10=1 20=1 30=1
     bridge-stp-vlan-fdelay 10=4 20=4 30=4
     bridge-stp-vlan-maxage 10=6 20=6 30=6
 ...
@@ -446,12 +458,16 @@ iface br_default
 cumulus@switch:~$ ifreload -a
 ```
 
-To set the PVRST timers for a range of VLANs, use a hyphen (-). For example `bridge-stp-vlan-hello 10-30=4`.
+To set the PVRST timers for a range of VLANs, use a hyphen (-). For example `bridge-stp-vlan-hello 10-30=1`.
 
 {{< /tab >}}
 {{< /tabs >}}
 
 ### PVRST Port Settings
+
+{{%notice note%}}
+The bridge must be in PVRST mode for these settings to take effect. Refer to {{<link url="#pvrst-bridge-priority" text="PVRST Bridge Priority">}}.
+{{%/notice%}}
 
 You can configure an interface port priority and path cost for each VLAN to influence the spanning tree forwarding path. You can specify a path cost between 1 and 200000000. You can specify a priority between 0 and 240; the value must be a multiple of 16.
 
@@ -1013,7 +1029,7 @@ Bridge Vlan: 10
 --------------------------------------------------------------------------
 Bridge ID                priority    : 4106    mac-address       : 44:38:39:22:01:B1   
 Designated Root ID       priority    : 4106    mac-address       : 44:38:39:22:01:B1   root-port  : -
-Timers                   hello-time  : 4s      forward-delay     : 4s                  max-age    : 6s
+Timers                   hello-time  : 1s      forward-delay     : 4s                  max-age    : 6s
 Topology Change Network  count       : 1       time since change : 1147s
                          change port : swp2    last change port  : swp1
 
@@ -1032,7 +1048,7 @@ To show PVRST information for a specific bridge VLAN:
 cumulus@switch:~$ nv show bridge domain br_default stp vlan 10
 Bridge ID                priority    : 4106    mac-address       : 44:38:39:22:01:B1   
 Designated Root ID       priority    : 4106    mac-address       : 44:38:39:22:01:B1   root-port  : -
-Timers                   hello-time  : 4s      forward-delay     : 4s                  max-age    : 6s
+Timers                   hello-time  : 1s      forward-delay     : 4s                  max-age    : 6s
 Topology Change Network  count       : 1       time since change : 1174s
                          change port : swp2    last change port  : swp1
 

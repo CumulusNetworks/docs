@@ -33,6 +33,7 @@ Cumulus Linux 5.20.0 passes testing and validation as part of the Spectrum-X ref
 - {{<link url="Monitoring-Interfaces-and-Transceivers-with-NVUE/#manage-laser-source-firmware" text="Laser source (ELS) firmware install on CPO switches">}}
 - NVUE
   - {{<link url="Monitoring-Interfaces-and-Transceivers-with-NVUE/#amber-phy-health-management" text="PHY link recovery counters">}} 
+  - {{<link url="NVUE-CLI/#routing-show-command-output-layout" text="Compact, grep-friendly text output for BGP, EVPN, RIB, and nexthop nv show commands">}}
 - Telemetry
   - {{<link url="New-and-Updated-Telemetry-Metrics" text="PHY link recovery metrics (OTEL and gNMI">}}
   - {{<link url="New-and-Updated-Telemetry-Metrics" text="PFC watchdog metrics (OTEL and gNMI)">}}
@@ -123,6 +124,10 @@ After you upgrade to Cumulus Linux, running NVUE configuration commands might ov
 - Update your automation tools to use NVUE.
 - {{<link url="NVUE-CLI/#configure-nvue-to-ignore-linux-files" text="Configure NVUE to ignore certain underlying Linux files">}} when applying configuration changes.
 - Use Linux and FRR (vtysh) commands instead of NVUE for **all** switch configuration.
+
+### NVUE Show Output for Routing Commands
+
+In Cumulus Linux 5.20, the default text output of many `nv show` routing commands (BGP, EVPN, RIB, and nexthop) has a new layout. The data, the JSON and YAML output, and the REST API are unchanged. If you have scripts that parse the text output of these commands, update them or use the `-o json` option. Refer to {{<link url="NVUE-CLI/#routing-show-command-output-layout" text="Routing Show Command Output Layout">}}.
 
 ### Link Tracking Customized Files
 

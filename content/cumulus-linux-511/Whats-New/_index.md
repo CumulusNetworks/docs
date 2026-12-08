@@ -10,11 +10,13 @@ This document supports the Cumulus Linux 5.11 release, and lists new platforms, 
 
 ## What's New in Cumulus Linux 5.11.6
 
-Cumulus Linux 5.11.6 provides bug fixes and security updates, and includes a fix for CVE-2026-98432.
-- You can use optimized image (two partition) upgrade to upgrade the switch to Cumulus Linux 5.11.6 from Cumulus Linux 5.11.5, 5.11.4 and 5.11.3 without ISSU support.
-- You can use package upgrade to upgrade the switch to Cumulus Linux 5.11.6 from:
-  - 5.11.5, 5.11.4, and 5.11.3 with ISSU support
-  - 5.9.4 without ISSU support
+Cumulus Linux 5.11.6 provides bug fixes and security updates, and includes a fix for CVE-2026-98432. Cumulus Linux 5.11.6 also provides a new hardware management package that updates the thermal algorithm for Spectrum-4 and Spectrum-5 switches preventing ports from remaining down.
+
+You can use optimized image (two partition) upgrade to upgrade the switch to Cumulus Linux 5.11.6 from Cumulus Linux 5.11.5, 5.11.4 and 5.11.3 without ISSU support.
+
+You can use package upgrade to upgrade the switch to Cumulus Linux 5.11.6 from:
+- 5.11.5, 5.11.4, and 5.11.3 with ISSU support
+- 5.9.4 without ISSU support
 
 ## What's New in Cumulus Linux 5.11.5
 

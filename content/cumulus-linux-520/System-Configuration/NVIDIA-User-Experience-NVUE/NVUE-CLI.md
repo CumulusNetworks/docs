@@ -1376,12 +1376,13 @@ Note: flag letters
   Via  R recursive, A active, I installed
 ```
 
-Consider the following:
+{{%notice note%}}
 - The new layout applies to the `nv show <command>` and `nv show <command> --operational` output only. The `--applied` option, commands that show both operational and applied values, and all other `nv show` commands keep their existing output.
 - The `-o json` and `-o yaml` output and the REST API are unchanged, with the same structure and values. Use these formats in scripts instead of parsing the text output.
 - The output shows values as the NVUE object model returns them, with no added units or scaling.
 - A view with many entries, such as a route with 64 ECMP paths, is long because the output shows every path with all its fields. To show one path, use the command for that path.
 - To see the raw data that a view displays, run the command with the `-o json` option.
+{{%/notice%}}
 
 ## NVUE and FRR Restart
 

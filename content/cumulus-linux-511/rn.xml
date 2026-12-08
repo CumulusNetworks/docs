@@ -1036,9 +1036,9 @@ cumulus@switch:~$ sudo ethtool -s swp1 speed 100000 autoneg off lanes 2
 <th> Affects </th>
 </tr>
 <tr>
-<td>5440882, 5215402, 5221596, 5200160</td>
-<td>During an optimized image upgrade, the configuration restore step copies the files in {{/etc/hw-management-thermal/}} from the previous release onto the new partition. These files do not contain the settings that Cumulus Linux requires to select the current thermal control algorithm, so the switch runs the previous algorithm instead. That algorithm does not apply the transceiver temperature setpoint or the module temperature cap, so the fan curve follows the transceivers' own factory temperature limits instead of the configured values.</td>
-<td>5.16.6</td>
+<td>5474563</td>
+<td>On traditional non-VLAN-aware bridges with sub-interfaces, MLAG continuously re-asserts the backup_port link attribute, creating netlink updates that trigger a memory leak in Zebra.</td>
+<td>5.11.5</td>
 </tr>
 <tr>
 <td>5330682, 4640941</td>

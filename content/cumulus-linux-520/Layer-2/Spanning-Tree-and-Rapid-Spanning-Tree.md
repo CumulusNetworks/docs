@@ -290,21 +290,10 @@ cumulus@switch:~$ sudo mstpctl setportpathcost br_default swp1 4000
 
 ### PVRST Bridge Priority
 
-<!-- REVIEW: From Redmine bug 5352263 (note of 2026-12-02, Velmurugan Durai). The note quotes the current operational error text. The ticket says engineering plans to reword it to "Error: PVRST is not active on bridge domain <br>" if automation impact allows; update the text if that change ships. Delete this comment before publishing. -->
+<!-- REVIEW: From Redmine bug 5352263 (note 21 and the 2026-12-07 reopening). Prerequisite note and timer rules are documentation-only; the NVUE changes the bug proposes (apply-time warning or rejection in RSTP mode, reworded "No PVRST configuration found" error, multiple-of-4096 check at nv set time) are not in the 5.20.0.0005 image per QA, so this page describes the current behavior. Update the note if engineering ships them. Delete this comment before publishing. -->
 
 {{%notice note%}}
-PVRST settings (bridge priority, timers, and port settings) take effect only when the bridge STP mode is PVRST. Set the mode first:
-
-```
-cumulus@switch:~$ nv set bridge domain br_default stp mode pvrst
-cumulus@switch:~$ nv config apply
-```
-
-NVUE accepts and saves PVRST settings for each VLAN while the bridge is in RSTP mode, so you can configure them before you change the mode. The switch does not program them until the mode is PVRST. Until then:
-- The `nv config show` and `nv show bridge domain <bridge> stp vlan <vid> --applied` commands show the saved settings.
-- The `nv show bridge domain <bridge> stp vlan <vid>` command (operational) shows `Error: No PVRST configuration found for bridge domain <bridge>`, because the operational data comes from the running spanning tree daemon.
-
-When you set the mode to PVRST and apply the configuration, the saved settings take effect.
+PVRST settings for each VLAN take effect only when the bridge is in PVRST mode. NVUE accepts, applies, and saves these settings while the bridge is in the default RSTP mode, but the switch does not program them, and `nv show bridge domain <bridge-id> stp vlan <vlan-id>` returns `No PVRST configuration found`. Before you configure PVRST settings, run the `nv set bridge domain <bridge-id> stp mode pvrst` command. See {{<link url="#configure-the-mode-for-a-vlan-aware-bridge" text="Configure the Mode for a VLAN-aware Bridge">}}.
 {{%/notice%}}
 
 You can set the spanning tree bridge priority for a VLAN. The priority must be a number between 4096 and 61440 and must be a multiple of 4096. The default value is 32768.
@@ -410,7 +399,9 @@ cumulus@switch:~$ ifreload -a
 
 ### PVRST Timers
 
-<!-- REVIEW: Bug 5352263 reports that the previous example (max age 6, hello time 4, forward delay 4) fails with "max-age must be at least 2 * (hello-time + 1)". I changed the hello time to 1 second so that the values meet both rules (6 <= 2 * (4 - 1) and 6 >= 2 * (1 + 1)); the bug reporter applied max age 6, hello time 1, and forward delay 4 successfully with NVUE. The Linux (ifupdown2) parameters are changed to match; I did not test them. Delete this comment before publishing. -->
+{{%notice note%}}
+The bridge must be in PVRST mode for the timers to take effect. Refer to {{<link url="#pvrst-bridge-priority" text="PVRST Bridge Priority">}}.
+{{%/notice%}}
 
 You can set the following PVRST timers:
 - *Max age*, which is the maximum amount of time the switch retains STP information before discarding it. You can set a value between 6 and 40 seconds. The default value is 20 seconds.
@@ -418,12 +409,9 @@ You can set the following PVRST timers:
 - *Forward delay*, which is the delay before changing the spanning tree state from blocking to forwarding. You can set a value between 4 and 30 seconds. The default value is 15 seconds.
 
 {{%notice note%}}
-- PVRST timers take effect only when the bridge STP mode is PVRST. Refer to the note in {{<link url="#pvrst-bridge-priority" text="PVRST Bridge Priority">}}.
-- The timers must satisfy both of the following rules:
-  - The max age timer must be equal to or less than two times the forward delay minus one second (`max age <= 2 * (forward delay - 1)`).
-  - The max age timer must be equal to or greater than two times the hello time plus one second (`max age >= 2 * (hello time + 1)`).
-
-NVUE rejects a combination that does not meet both rules when you run `nv config apply`.
+The PVRST timers must meet the following rules:
+- The max age timer must be equal to or less than two times the forward delay minus one second (`bridge max age <= 2 * (bridge forward delay - 1 second)`).
+- The max age timer must be equal to or more than two times the hello time plus one second (`bridge max age >= 2 * (bridge hello time + 1 second)`).
 {{%/notice%}}
 
 {{< tabs "TabID549 ">}}
@@ -478,7 +466,7 @@ To set the PVRST timers for a range of VLANs, use a hyphen (-). For example `bri
 ### PVRST Port Settings
 
 {{%notice note%}}
-PVRST port settings take effect only when the bridge STP mode is PVRST. Refer to the note in {{<link url="#pvrst-bridge-priority" text="PVRST Bridge Priority">}}.
+The bridge must be in PVRST mode for these settings to take effect. Refer to {{<link url="#pvrst-bridge-priority" text="PVRST Bridge Priority">}}.
 {{%/notice%}}
 
 You can configure an interface port priority and path cost for each VLAN to influence the spanning tree forwarding path. You can specify a path cost between 1 and 200000000. You can specify a priority between 0 and 240; the value must be a multiple of 16.
@@ -1041,7 +1029,7 @@ Bridge Vlan: 10
 --------------------------------------------------------------------------
 Bridge ID                priority    : 4106    mac-address       : 44:38:39:22:01:B1   
 Designated Root ID       priority    : 4106    mac-address       : 44:38:39:22:01:B1   root-port  : -
-Timers                   hello-time  : 4s      forward-delay     : 4s                  max-age    : 6s
+Timers                   hello-time  : 1s      forward-delay     : 4s                  max-age    : 6s
 Topology Change Network  count       : 1       time since change : 1147s
                          change port : swp2    last change port  : swp1
 
@@ -1060,7 +1048,7 @@ To show PVRST information for a specific bridge VLAN:
 cumulus@switch:~$ nv show bridge domain br_default stp vlan 10
 Bridge ID                priority    : 4106    mac-address       : 44:38:39:22:01:B1   
 Designated Root ID       priority    : 4106    mac-address       : 44:38:39:22:01:B1   root-port  : -
-Timers                   hello-time  : 4s      forward-delay     : 4s                  max-age    : 6s
+Timers                   hello-time  : 1s      forward-delay     : 4s                  max-age    : 6s
 Topology Change Network  count       : 1       time since change : 1174s
                          change port : swp2    last change port  : swp1
 

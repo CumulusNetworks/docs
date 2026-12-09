@@ -1344,6 +1344,46 @@ Route
 10.10.10.102/32
 ```
 
+## Routing Show Command Output Layout
+
+<!-- REVIEW: Drafted from "FS 5376227 NVUE | Routing | CLI output improvements for enhanced user experience" (rev 0.2, 1 Dec 2026, Harini Nattamai Subramanian). The spec covers 101 commands in 23 areas, listed in NVUE_Data.xlsx, which I could not retrieve, so I cannot list the commands or update the existing example outputs on other pages (BGP, EVPN, RIB). Please send NVUE_Data.xlsx or the output of the changed commands on a 5.20 build. The example below is copied from the spec (NVUE_Data row 101), not captured by me. Delete this comment before publishing. -->
+
+In Cumulus Linux 5.20, the default text output of `nv show` routing commands for BGP, EVPN, RIB, and nexthop instance-level views (such as a single route, path, neighbor, VNI, Ethernet segment, or nexthop group) has a compact layout that is easier to read and search with `grep`:
+
+- Collections that fit in 80 columns appear as tables. Single objects with short fields appear as a heading line of field names with one value line below it.
+- Route, path, and similar views show label and value pairs on comma-separated lines, similar to the vtysh output.
+- The output shows every field of the object model, including fields that the earlier text output omitted.
+- Empty values appear as `-`, an empty section as `<name>: -`, and a view with no data as `No Data`.
+- Lines wrap at 80 columns; continuation lines are indented.
+- Flags appear as comma-separated uppercase letters. A `Note: flag letters` block at the end of the output explains only the letters that appear in that output.
+
+The following example shows the `nv show vrf default router rib ipv4 route 100.64.0.0/24` command output:
+
+```
+cumulus@switch:~$ nv show vrf default router rib ipv4 route 100.64.0.0/24
+Route entry 1
+  Known via "static", distance 1, metric 0, tag -, table 254, best
+  Last update 0:00:04 ago
+  Flags: selected, fib-selected, installed
+  Nexthop group ID 136
+  Via 1: 6.0.0.5, type ip-address, weight 1, vrf -, label -, srv6 -/-, flags R,A
+    Resolved via 1: 220.6.0.1, via swp3, type ip-address, weight 1, vrf -,
+        label -, srv6 -/-, flags A,I
+    Resolved via 2: 220.7.0.1, via swp4, type ip-address, weight 1, vrf -,
+        label -, srv6 -/-, flags A,I
+
+Note: flag letters
+  Via  R recursive, A active, I installed
+```
+
+{{%notice note%}}
+- The new layout applies to the `nv show <command>` and `nv show <command> --operational` output only. The `--applied` option, commands that show both operational and applied values, and all other `nv show` commands keep their existing output.
+- The `-o json` and `-o yaml` output and the REST API are unchanged, with the same structure and values. Use these formats in scripts instead of parsing the text output.
+- The output shows values as the NVUE object model returns them, with no added units or scaling.
+- A view with many entries, such as a route with 64 ECMP paths, is long because the output shows every path with all its fields. To show one path, use the command for that path.
+- To see the raw data that a view displays, run the command with the `-o json` option.
+{{%/notice%}}
+
 ## NVUE and FRR Restart
 
 NVUE restarts the FRR service when you:

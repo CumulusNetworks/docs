@@ -397,7 +397,7 @@ cumulus@switch:~$ nv show platform environment
 Shows information about the fans on the switch, such as the minimum, maximum and current speed, the fan state.
 
 {{%notice note%}}
-In Cumulus 5.6, the `nv show platform environment fan` command also shows the fan direction. If the airflow for all fans is not in the same direction (front to back or back to front), cooling is suboptimal for the switch, rack, and even the entire data center.
+In Cumulus Linux 5.6 and later, the `nv show platform environment fan` command also shows the fan direction. If the airflow for all fans is not in the same direction (front to back or back to front), cooling is suboptimal for the switch, rack, and even the entire data center.
 {{%/notice%}}
 
 ### Version History
@@ -422,7 +422,7 @@ PSU1Fan1                  29000      2500       6000                 ok
 PSU2Fan1                  29000      2500       6000                 ok
 ```
 
-Cumulus Linux 5.6 and later (includes the fan direction):
+Cumulus Linux 5.6 through 5.8 (includes the fan direction and the limit variance):
 
 ```
 cumulus@switch:~$ nv show platform environment fan
@@ -436,6 +436,24 @@ Fan5      F2B            15              29000      2500       6000             
 Fan6      F2B            15              29000      2500       6000                 ok       
 PSU1Fan1  F2B            15              29000      2500       6000                 ok       
 PSU2Fan1  F2B            15              29000      2500       6000                 ok    
+```
+
+<!-- REVIEW: The 5.9 and later example below is copied from the Cumulus Linux 5.16 Monitoring System Hardware page, per Mike Brown's email of 2026-12-09 (Salesforce case 01298988). Cumulus Linux 5.9.0 removed the limit variance column (RM 3766300, NVUE commit cc29d99419); the code is unchanged through release/5.20.0. RM 5250973 asks to show the tolerance again and is open. Confirm the example against a 5.9 or later switch. Delete this comment before publishing. -->
+
+Cumulus Linux 5.9 and later (the limit variance is no longer shown):
+
+```
+cumulus@switch:~$ nv show platform environment fan
+Name      Fan State  Current Speed (RPM)  Max Speed  Min Speed  Fan Direction
+--------  ---------  -------------------  ---------  ---------  -------------
+FAN1/1    ok         6000                 29000      2500       F2B
+FAN1/2    ok         6000                 29000      2500       F2B
+FAN2/1    ok         6000                 29000      2500       F2B
+FAN2/2    ok         6000                 29000      2500       F2B
+FAN3/1    ok         6000                 29000      2500       F2B
+FAN3/2    ok         6000                 29000      2500       F2B
+PSU1/FAN  ok         6000                 29000      2500       F2B
+PSU2/FAN  ok         6000                 29000      2500       F2B
 ```
 
 <HR STYLE="BORDER: DASHED RGB(118,185,0) 0.5PX;BACKGROUND-COLOR: RGB(118,185,0);HEIGHT: 4.0PX;"/>
@@ -466,7 +484,9 @@ speed      6000
 state      ok
 ```
 
-In Cumulus Linux 5.6 and later, the command output also shows the limit variance.
+<!-- REVIEW: The example above was not captured on Cumulus Linux 5.9 or later. From 5.9.0, the fan object has five fields: state, current-speed, min-speed, max-speed, and direction (the example shows speed and no direction). Replace the example with a capture from a 5.9 or later switch. Delete this comment before publishing. -->
+
+In Cumulus Linux 5.6 through 5.8, the command output also shows the limit variance. In Cumulus Linux 5.9 and later, the output shows the state, current speed, minimum speed, maximum speed, and direction of the fan.
 
 <HR STYLE="BORDER: DASHED RGB(118,185,0) 0.5PX;BACKGROUND-COLOR: RGB(118,185,0);HEIGHT: 4.0PX;"/>
 

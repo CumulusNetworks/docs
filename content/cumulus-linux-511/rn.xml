@@ -8,7 +8,7 @@
 </tr>
 <tr>
 <td>5477974</td>
-<td>When a VM migrates from one remote Ethernet Segment (ES) to another, FRR (zebra) updates the existing VXLAN self FDB entry on the border leaf in place with bridge fdb replace. Only the next hop group ID (NHID) of the entry changes. The Linux kernel announces the update over netlink, but libnl updates its cache silently: its neighbor comparison function omits the NHID, so libnl suppresses the change event and never calls back to switchd. As a result, switchd learns of the change only through its periodic nexthop sync, which runs every 30 seconds, reads the nexthop cache from the kernel, and programs any missing entries into hardware.</td>
+<td>When a VM migrates from one remote Ethernet Segment (ES) to another, FRR (zebra) updates the existing VXLAN self FDB entry on the border leaf in place with bridge fdb replace. Only the next hop group ID (NHID) of the entry changes. The Linux kernel announces the update over netlink, but libnl updates its cache silently: its neighbor comparison function omits the NHID, so libnl suppresses the change event and never calls back to switchd. As a result, switchd learns of the change only through its periodic next hop sync, which runs every 30 seconds, reads the next hop cache from the kernel, and programs any missing entries into hardware.</td>
 <td>5.11.4-5.15.1, 5.16.0-5.16.1, 5.16.5-5.19.0</td>
 <td></td>
 </tr>
@@ -62,7 +62,7 @@
 </tr>
 <tr>
 <td>5221394</td>
-<td>Under a sustained ARP storm at a high rate (abouth 25k ARPs per second), {{neighmgrd}} does not release the netlink notifications it has already processed. Memory grows for as long as the event rate stays high, ending in an out-of-memory state.</td>
+<td>Under a sustained ARP storm at a high rate (about 25k ARPs per second), {{neighmgrd}} does not release the netlink notifications it has already processed. Memory grows for as long as the event rate stays high, ending in an out-of-memory state.</td>
 <td>5.11.1-5.15.1, 5.16.0-5.16.1, 5.16.5-5.18.3</td>
 <td>5.19.0</td>
 </tr>
@@ -91,9 +91,14 @@
 <td>5.18.0-5.19.0</td>
 </tr>
 <tr>
+<td>5076747, 5076748</td>
+<td>PXE boot intermittently fails when the host is dual attached to two switches on a bond with LACP bypass enabled and the bridge in PVST mode.  This issue occurs in MLAG and non-MLAG scenarios. To work around this issue, either unplug, then replug the Ethernet cable or set the STP protocol to RSTP. </td>
+<td>5.11.4-5.15.1, 5.16.0-5.16.1, 5.16.5-5.16.8</td>
+<td>5.17.0-5.19.0</td>
+</tr>
+<tr>
 <td>5072600</td>
 <td>The {{nv show mlag -o json}} command returns a plain text error instead of a JSON object.
-
 </td>
 <td>5.11.3-5.15.1, 5.16.0-5.16.1, 5.16.5-5.17.0</td>
 <td>5.18.0-5.19.0</td>
@@ -117,8 +122,8 @@
 <td>5.18.0-5.19.0</td>
 </tr>
 <tr>
-<td>4964407, 5076747, 5076748</td>
-<td>PXE boot intermittently fails when the host is dual attached to two switches on a bond with LACP bypass enabled and the bridge in PVST mode.  This issue occurs in MLAG and non-MLAG scenarios. To work around this issue, either unplug, then replug the ethernet cable or set the STP protocol to RSTP. </td>
+<td>4964407</td>
+<td>PXE boot intermittently fails when the host is dual-attached to two switches on a bond with LACP bypass enabled and the bridge in PVST mode.  This issue occurs in MLAG and non-MLAG scenarios. To work around this issue, either unplug, then replug the Ethernet cable or set the STP protocol to RSTP. </td>
 <td>5.11.4-5.15.1, 5.16.0-5.16.1, 5.16.5-5.16.8</td>
 <td>5.17.0-5.19.0</td>
 </tr>
@@ -137,7 +142,7 @@
 <tr>
 <td>4895298, 5093873</td>
 <td>When you configure BGP dynamic neighbors and 
-{{default-originate}} with a route map, the default route stops being advertised to those neighbors after an FRR restart, reboot, or after the BGP session re-establishes (after a link flap or a hard clear on the peer). To work around this issue and to ensure that the default route advertises correctly, remove, then readd the {{default-originate}} with the route map command or toggle 
+{{default-originate}} with a route map, the default route stops being advertised to those neighbors after an FRR restart, reboot, or after the BGP session re-establishes (after a link flap or a hard clear on the peer). To work around this issue and to ensure that the default route advertises correctly, remove, then re-add the {{default-originate}} with the route map command or toggle 
 {{default-route-origination}} off, then on.</td>
 <td>5.11.5-5.15.1, 5.16.0-5.16.1, 5.16.5-5.16.8</td>
 <td>5.17.0-5.19.0</td>
@@ -224,7 +229,7 @@ To work around this issue, verify system boot mode with the {{nv show system reb
 </tr>
 <tr>
 <td>4625480</td>
-<td>When you configure TACACS+ for the first time on a switch with the {{nv set system aaa tacacs enable on}} command, the {{nvued}} service must be restarted before TACACS+ per-command authorization can be configured with any {{nv set system aaa tacacs authorization} commands.</td>
+<td>When you configure TACACS+ for the first time on a switch with the {{nv set system aaa tacacs enable on}} command, the {{nvued}} service must be restarted before TACACS+ per-command authorization can be configured with any {{nv set system aaa tacacs authorization}} commands.</td>
 <td>5.11.2-5.14.0</td>
 <td>5.15.0-5.15.1, 5.16.0-5.16.1, 5.16.5-5.19.0</td>
 </tr>
@@ -278,7 +283,7 @@ To work around this issue, verify system boot mode with the {{nv show system reb
 </tr>
 <tr>
 <td>4531952, 4518822</td>
-<td>When a connected route for an SVI interface with VRR configured is installed by FRR, the route might be installed with the next hop interface of the VRR device instead of the SVI. For example, instead of interface {{vlan10}}, the route might install against {{vlan10-v0}}. This prevents next-hop tracking and route installation into hardware.
+<td>When a connected route for an SVI interface with VRR configured is installed by FRR, the route might be installed with the next hop interface of the VRR device instead of the SVI. For example, instead of interface {{vlan10}}, the route might install against {{vlan10-v0}}. This prevents next hop tracking and route installation into hardware.
 This issue can occur in the following conditions:
 &lt;ul&gt;&lt;li&gt;When initially configuring VRF route leaking, the target VRF might not install a route into hardware when leaking directly connected routes for SVI interfaces with VRR enabled.&lt;/li&gt;
 &lt;li&gt;In an MLAG and VRR configuration, static routes fail to install when the route is resolved through a connected route and the interface of the connected route undergoes a link state change for any reason, such as link flaps, interface bring-up, {{clagd}} restart, {{switchd}} restart, etc.&lt;/li&gt;&lt;/ul&gt;
@@ -427,13 +432,13 @@ To work around this issue, power cycle the switch.</td>
 </tr>
 <tr>
 <td>4186873, 4049213</td>
-<td>When there are routes that point to a single next hop, an ECMP entry is created in the SDK. After the single next hop from the route is removed, ethe ECMP entry might stay in the SDK until the time the next hop is present in the kernel.</td>
+<td>When there are routes that point to a single next hop, an ECMP entry is created in the SDK. After the single next hop from the route is removed, the ECMP entry might stay in the SDK until the time the next hop is present in the kernel.</td>
 <td>5.9.2-5.12.1</td>
 <td>5.13.0-5.15.1, 5.16.0-5.16.1, 5.16.5-5.19.0</td>
 </tr>
 <tr>
 <td>4183214</td>
-<td>If you upgrade the switch from Cumulus Linux 5.9.x or 5.10.x with package upgrade and Radius is enabled, you see configuration and commit errors. To avoid this issue,  either disable Radius during package upgrade or disable Radius before package upgrade with the {{sudo adduser --system --group --home /run/nslcd --no-create-home  --gecos 'nslcd name service LDAP connection daemon' nslcd}} command.</td>
+<td>If you upgrade the switch from Cumulus Linux 5.9.x or 5.10.x with package upgrade and RADIUS is enabled, you see configuration and commit errors. To avoid this issue,  either disable RADIUS during package upgrade or before package upgrade with the {{sudo adduser --system --group --home /run/nslcd --no-create-home  --gecos 'nslcd name service LDAP connection daemon' nslcd}} command.</td>
 <td>5.11.0-5.11.6</td>
 <td>5.12.0-5.15.1, 5.16.0-5.16.1, 5.16.5-5.19.0</td>
 </tr>
@@ -479,7 +484,7 @@ To resolve this issue, run the {{rm -rf /tmp/python_err_log.txt}} command.</td>
 </tr>
 <tr>
 <td>4142857</td>
-<td>The switch drops PTP packets received with extra ethernet padding and you see syslog {{[ptp4l.ERR]}} messages.</td>
+<td>The switch drops PTP packets received with extra Ethernet padding and you see syslog {{[ptp4l.ERR]}} messages.</td>
 <td>5.10.0-5.15.1, 5.16.0-5.16.1, 5.16.5-5.19.0</td>
 <td></td>
 </tr>
@@ -723,7 +728,7 @@ cumulus@switch:~$ nv set interface &lt;interface&gt; link breakout 4x lanes-per-
 </tr>
 <tr>
 <td>3818545</td>
-<td>The terminal monitoring software SecureCRT has a known issue when running on both Windows and Mac systems where it gets stuck when monitoring the serial port of the switch as Cumulus Linux boots up.  When this occurs, the serial port stops as shown below and SecureCRT is unable to receive any more serial data from the switch (it is able to transmit).
+<td>The terminal monitoring software SecureCRT has a known issue when running on both Windows and macOS where it gets stuck when monitoring the serial port of the switch as Cumulus Linux boots up.  When this occurs, the serial port stops as shown below and SecureCRT is unable to receive any more serial data from the switch (it is able to transmit).
 
 Mounting dev-hugepages.mount - Huge Pages File System...
 Mounting dev-mqueue.mount
@@ -1042,7 +1047,7 @@ cumulus@switch:~$ sudo ethtool -s swp1 speed 100000 autoneg off lanes 2
 </tr>
 <tr>
 <td>2671652</td>
-<td>In VXLAN routing environments, you might experience sub-optimal route convergence delays (longer than five seconds) when a prefix transitions to a new ECMP next-hop group. This condition might occur when a VTEP loses ECMP routes through all uplink peerings, then installs the routes through a different path, such as an MLAG peerlink.</td>
+<td>In VXLAN routing environments, you might experience sub-optimal route convergence delays (longer than five seconds) when a prefix transitions to a new ECMP next hop group. This condition might occur when a VTEP loses ECMP routes through all uplink peerings, then installs the routes through a different path, such as an MLAG peerlink.</td>
 <td>4.4.0-4.4.6, 5.5.0-5.15.1, 5.16.0-5.16.1, 5.16.5-5.19.0</td>
 <td></td>
 </tr>

@@ -320,7 +320,7 @@ cumulus@switch:~$ nv config apply</td>
 </tr>
 <tr>
 <td>5267315</td>
-<td>On an MLAG pair, dynamic source NAT stops working after the MLAG init-delay timer expires following a reboot of both MLAG switches. The forward direction continues to work; the switch source-NATs the client packet to the configured pool address and arrives at the destination correctly translated but the return packet is never reverse-translated at the NAT node and is dropped.</td>
+<td>Dynamic source NAT on an MLAG pair requires VLAN-tagged traffic from the client bond to the MLAG pair. If the client bond sends untagged traffic to a bridge that carries tagged VLANs, dynamic source NAT works until the MLAG init-delay timer expires after a reboot of both MLAG switches. After that, the NAT node does not create the reverse-translation entry. The switch translates the forward packet to the configured pool address and the packet reaches the destination, but the NAT node drops the return packet because it does not reverse-translate it. This is a Linux networking stack behavior, and Cumulus Linux does not support untagged ingress for dynamic source NAT on an MLAG pair. To work around this issue, configure the client bond to send VLAN-tagged traffic to the MLAG pair.</td>
 <td>5.15.1, 5.16.0-5.16.1, 5.16.5-5.19.0</td>
 <td></td>
 </tr>

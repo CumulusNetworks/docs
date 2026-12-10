@@ -167,6 +167,92 @@ cumulus@switch:~$ nv config apply
 {{< /tab >}}
 {{< /tabs >}}
 
+### DHCPv6 Relay Options 18, 37, and 79
+
+<!-- REVIEW: Drafted from the "Functional Specification: DHCPv6 Relay Options 18 (Interface-ID), 37 (Remote-ID) and 79 (Client Link-Layer Address)" (FR 5355903, rev 0.3, 7 Dec 2026, Riddhi Rex Antonyrex, CL 5.20). Beta label confirmed by the user on 2026-12-10. The NVUE object model was sent for review by email, so the command names are unverified, and I did not update the command reference. The spec says the list view of nv show shows a blank instead of "disabled" (fix pending). The Linux restart command (systemctl restart dhcrelay6@<vrf-id>) is inferred from the spec, which says NVUE enables and restarts dhcrelay6@<vrf>; confirm. The spec says the relay in a chain (a message from another relay) skips Option 79; I did not document relay chains because the customer does not use them. The "system MAC" source for Option 37 is decode-syseeprom -m, with the eth0 MAC as the fallback; I did not document the source. Delete this comment before publishing. -->
+
+{{%notice note%}}
+DHCPv6 relay options 18, 37, and 79 are a Beta feature.
+{{%/notice%}}
+
+By default, the DHCPv6 relay indicates to the DHCPv6 server only the VLAN (subnet) from which a client request arrives. You can configure the relay to add the following standard DHCPv6 relay options to the Relay-Forward message that it sends to the server. The server can then assign addresses based on the client port, the switch, or the client MAC address.
+
+| Option | Content | Use |
+| ------ | ------- | --- |
+| Option 18 (Interface-ID, RFC 8415) | The name of the switch port on which the client request arrives, such as `swp1`. For a client on a bond, the bond name, such as `bond1`. For a routed port or subinterface, the interface name, such as `swp5` or `swp5.100`. | Port based address reservations. |
+| Option 37 (Remote-ID, RFC 4649) | The IANA enterprise number 40310 (Cumulus) and the system MAC address of the switch, such as `1c:34:da:c6:1f:00`. | Identifies the switch that relayed the message, so that the port names in Option 18 are unique across the network. |
+| Option 79 (Client Link-Layer Address, RFC 6939) | The MAC address of the client. | MAC address based reservations. |
+
+You enable the options for each VRF. Both settings are off by default.
+- The `interface-remote-id` setting enables Option 18 and Option 37 together.
+- The `client-link-layer-address` setting enables Option 79.
+
+{{< tabs "TabID2670 ">}}
+{{< tab "NVUE Commands ">}}
+
+To enable Option 18 and Option 37, run the `nv set service dhcp-relay6 <vrf-id> interface-remote-id state enabled` command. To enable Option 79, run the `nv set service dhcp-relay6 <vrf-id> client-link-layer-address state enabled` command.
+
+The following example enables all three options for the default VRF:
+
+```
+cumulus@switch:~$ nv set service dhcp-relay6 default interface-remote-id state enabled
+cumulus@switch:~$ nv set service dhcp-relay6 default client-link-layer-address state enabled
+cumulus@switch:~$ nv config apply
+```
+
+To disable an option, run the `nv set` command with `state disabled`, or run the `nv unset service dhcp-relay6 <vrf-id> interface-remote-id` or `nv unset service dhcp-relay6 <vrf-id> client-link-layer-address` command. When you apply the configuration, NVUE restarts the DHCPv6 relay for that VRF.
+
+{{< /tab >}}
+{{< tab "Linux Commands ">}}
+
+1. Edit the `/etc/default/isc-dhcp-relay6-<vrf-id>` file and add the options you want to the `OPTIONS` line:
+   - `--use-pif-interface-id --remote-id` adds Option 18 and Option 37.
+   - `--client-link-layer-addr` adds Option 79.
+
+   The following example adds all three options:
+
+   ```
+   cumulus@switch:~$ sudo nano /etc/default/isc-dhcp-relay6-default
+   INTF_CMD="-l vlan100 -l vlan101"
+   SERVERS="-u 2001:db8:1::2%swp51"
+   OPTIONS="--client-link-layer-addr --use-pif-interface-id --remote-id"
+   ```
+
+2. Restart the `dhcrelay6` service for the VRF:
+
+   ```
+   cumulus@switch:~$ sudo systemctl restart dhcrelay6@default.service
+   ```
+
+{{< /tab >}}
+{{< /tabs >}}
+
+To show the settings, run the `nv show service dhcp-relay6 <vrf-id>` command. To show one setting, run the `nv show service dhcp-relay6 <vrf-id> interface-remote-id` or `nv show service dhcp-relay6 <vrf-id> client-link-layer-address` command:
+
+```
+cumulus@switch:~$ nv show service dhcp-relay6 default
+                           operational  applied
+-------------------------  -----------  --------
+interface
+  [upstream]               swp51        swp51
+  [downstream]             vlan100      vlan100
+client-link-layer-address
+  state                    enabled      enabled
+interface-remote-id
+  state                    enabled      enabled
+```
+
+{{%notice note%}}
+- The switch finds the client port in the bridge MAC table. If MAC learning is off on a port, or the switch has no MAC table entry for the client, Option 18 contains the name of the downstream interface, such as `vlan100`, and the relay still forwards the message.
+- For a client on a bond, Option 18 contains the bond name, not the name of the member port. The bond name is the same on both peers of an EVPN multihoming or MLAG pair.
+- If the switch cannot find the client MAC address, the relay does not add Option 79 and still forwards the message.
+- If the switch cannot read the system MAC address, the relay uses the eth0 MAC address in Option 37. If the relay cannot read that address either, the relay does not add Option 37.
+- When Option 18 is on, the relay uses the `link-address` field of the server reply to select the downstream interface. Each downstream interface must have its own global IPv6 address. If two downstream interfaces have the same address, the relay logs an error because replies can go out of the wrong interface.
+- A client can fake its MAC address; Do not use MAC address reservations as a security control.
+- On a multi-ASIC switch, the relay for each VRF runs in each switch container and Option 18 contains port names in `sw<N>p<X>` format.
+- The settings apply to DHCPv6 relay only. DHCPv4 relay is not affected.
+{{%/notice%}}
+
 ### Control the Gateway IP Address with RFC 3527
 
 When you need DHCP relay in an environment that relies on an anycast gateway (such as EVPN), a unique IP address is necessary on each device for return traffic. By default, in a BGP unnumbered environment with DHCP relay, the source IP address is the loopback IP address and the gateway IP address is the SVI IP address. However with anycast traffic, the SVI IP address is not unique to each rack; it is typically shared between racks. Most EVPN ToR deployments only use a single unique IP address, which is the loopback IP address.

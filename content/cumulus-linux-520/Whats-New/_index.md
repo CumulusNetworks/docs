@@ -31,6 +31,7 @@ Cumulus Linux 5.20.0 passes testing and validation as part of the Spectrum-X ref
 - {{<link url="Quality-of-Service/#pfc-watchdog" text="PFC watchdog recovery count and head-of-queue discard counters">}}
 - {{<link url="Installing-a-New-Cumulus-Linux-Image-with-ONIE/#read-only-image-and-layered-root-filesystem" text="New installer with a read-only image and layered root filesystem">}}
 - {{<link url="Monitoring-Interfaces-and-Transceivers-with-NVUE/#manage-laser-source-firmware" text="Laser source (ELS) firmware install on CPO switches">}}
+- {{<link url="DHCP-Relays/#dhcpv6-relay-options-18-37-and-79" text="DHCPv6 relay options 18 (Interface-ID), 37 (Remote-ID), and 79 (Client Link-Layer Address)">}} (Beta)
 - NVUE
   - {{<link url="Monitoring-Interfaces-and-Transceivers-with-NVUE/#amber-phy-health-management" text="PHY link recovery counters">}} 
   - {{<link url="NVUE-CLI/#routing-show-command-output-layout" text="Compact, grep-friendly text output for BGP, EVPN, RIB, and nexthop nv show commands">}}

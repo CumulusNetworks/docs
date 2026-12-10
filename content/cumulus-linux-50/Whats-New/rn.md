@@ -14,7 +14,7 @@ pdfhidden: True
 
 |  Issue ID 	|   Description	|   Affects	|   Fixed |
 |---	        |---	        |---	    |---	                |
-| 4797691, 4815029 | The message that the switch displays when you generate a cl-support file or as a post login banner contains an invalid Cumulus Support email address, which is no longer the formal channel for reporting support issues. | 5.0.0-5.9.4, 5.15.1-5.15.3 | 5.9.5, 5.16.0-5.19.0|
+| 4797691, 4815029, 4815030 | The message that the switch displays when you generate a cl-support file or as a post login banner contains an invalid Cumulus Support email address, which is no longer the formal channel for reporting support issues. | 5.0.0-5.9.4, 5.15.1-5.15.3 | 5.9.5, 5.16.0-5.19.0|
 | 4647646, 4652641, 4652642 | If you configure policy-based routing (PBR) rules for more than 32 interfaces, only the rules assigned to the first 32 interfaces are installed in the kernel.  | 4.4.2-5.14.0 | 5.15.0-5.19.0|
 | 4413450, 4422898, 4422899, 4497128 | When displaying BGP neighbor advertised routes in JSON format with very large routing tables, the process consumes excessive memory resulting in out of memory crashes.  | 5.0.0-5.11.1, 5.13.0-5.13.1 | 5.11.2, 5.14.0-5.19.0|
 | 4004453, 4037015 | The NVUE commands to delete SNMP users, and change authentication passwords and encryption passphrases are not successful. | 4.3.0-5.9.1 | 5.9.2-5.19.0|
@@ -169,7 +169,7 @@ pdfhidden: True
 
 |  Issue ID 	|   Description	|   Affects	|   Fixed |
 |---	        |---	        |---	    |---	                |
-| 4797691, 4815029 | The message that the switch displays when you generate a cl-support file or as a post login banner contains an invalid Cumulus Support email address, which is no longer the formal channel for reporting support issues. | 5.0.0-5.9.4, 5.15.1-5.15.3 | 5.9.5, 5.16.0-5.19.0|
+| 4797691, 4815029, 4815030 | The message that the switch displays when you generate a cl-support file or as a post login banner contains an invalid Cumulus Support email address, which is no longer the formal channel for reporting support issues. | 5.0.0-5.9.4, 5.15.1-5.15.3 | 5.9.5, 5.16.0-5.19.0|
 | 4647646, 4652641, 4652642 | If you configure policy-based routing (PBR) rules for more than 32 interfaces, only the rules assigned to the first 32 interfaces are installed in the kernel.  | 4.4.2-5.14.0 | 5.15.0-5.19.0|
 | 4413450, 4422898, 4422899, 4497128 | When displaying BGP neighbor advertised routes in JSON format with very large routing tables, the process consumes excessive memory resulting in out of memory crashes.  | 5.0.0-5.11.1, 5.13.0-5.13.1 | 5.11.2, 5.14.0-5.19.0|
 | 4004453, 4037015 | The NVUE commands to delete SNMP users, and change authentication passwords and encryption passphrases are not successful. | 4.3.0-5.9.1 | 5.9.2-5.19.0|

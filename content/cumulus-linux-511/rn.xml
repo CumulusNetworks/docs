@@ -7,6 +7,12 @@
 <th> Fixed </th>
 </tr>
 <tr>
+<td>5477974</td>
+<td>When a VM migrates from one remote Ethernet Segment (ES) to another, FRR (zebra) updates the existing VXLAN self FDB entry on the border leaf in place with bridge fdb replace. Only the next hop group ID (NHID) of the entry changes. The Linux kernel announces the update over netlink, but libnl updates its cache silently: its neighbor comparison function omits the NHID, so libnl suppresses the change event and never calls back to switchd. As a result, switchd learns of the change only through its periodic nexthop sync, which runs every 30 seconds, reads the nexthop cache from the kernel, and programs any missing entries into hardware.</td>
+<td>5.11.4-5.19.0</td>
+<td></td>
+</tr>
+<tr>
 <td>5432968</td>
 <td>When you enable SNMP on a switch that has BGP neighbors that are not activated for IPv4 unicast (most commonly an EVPN fabric, where overlay neighbors are activated only for EVPN), the entire CUMULUS-BGPVRF-MIB subtree (.1.3.6.1.4.1.40310.7) returns {{No Such Instance}} instead of BGP peer data. The BGP VRF, peer, and route tables are all unavailable, so BGP sessions appear absent instead of reporting their actual state. BGP itself is unaffected and continues to operate normally, and all other MIBs continue to respond.</td>
 <td>5.11.5-5.19.0</td>

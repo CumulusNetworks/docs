@@ -1059,9 +1059,60 @@ cumulus@switch:~$ sudo ethtool -s swp1 speed 100000 autoneg off lanes 2
 <th> Fixed </th>
 </tr>
 <tr>
+<td>5496040</td>
+<td>On Spectrum-4 switches, when you remove a local SRv6 SID while ECMP groups are being replaced continuously and hardware resources are exhausted, the removal can fail in hardware. {{switchd}} logs {{Delete failed for srv6 id}}, and the SID can then not be removed or added again. To work around this issue, restart {{switchd}} with {{sudo systemctl restart switchd.service}}. Do not disable and re-enable SRv6 to recover; SRv6 then fails to initialize.</td>
+<td>5.19.0</td>
+<td></td>
+</tr>
+<tr>
+<td>5484658</td>
+<td>After an 802.1X re-authentication that gives a port a new IPv6 prefix while the link stays up, the host might keep its old SLAAC address as preferred in addition to the new one. This occurs when the switch removes the old prefix before the port is authorized again; the switch does not advertise the old prefix with a zero lifetime, so the host does not deprecate the old address.
+
+Workaround - After the port is authorized again and advertises the new prefix, run {{sudo vtysh -c "clear ipv6 nd prefix &lt;old-prefix&gt; interface &lt;interface&gt;"}} on the switch. The switch then advertises the old prefix with zero lifetimes, and the host deprecates the old address.</td>
+<td>5.19.0</td>
+<td></td>
+</tr>
+<tr>
+<td>5473889</td>
+<td>When you remove 802.1X from a port and, in the same commit, set a static IPv6 address that is the same as the address 802.1X assigns to the port, the port loses that address. NVUE and the {{/etc/network/interfaces}} file contain the static IPv6 address but the {{ip address show}} command output for the port does not. To work around this issue, remove 802.1X from the port in one commit, then set the static IPv6 address in a second commit. To restore an address that is already missing, run the {{sudo ifreload -a}} command.</td>
+<td>5.16.7-5.19.0</td>
+<td></td>
+</tr>
+<tr>
+<td>5472235, 5419980</td>
+<td>Routes are missing in the ASIC route table after the switch recovers from ECMP next hop exhaustion.
+</td>
+<td>5.18.1-5.19.0</td>
+<td></td>
+</tr>
+<tr>
+<td>5471973</td>
+<td>On Spectrum-4 switches, a bulk counter request might not complete in the firmware. The SDK raises a fatal health event and {{cumulus-sdk-health-mon}} restarts the SDK and {{switchd}}, which causes a temporary traffic outage.</td>
+<td>5.18.1-5.19.0</td>
+<td></td>
+</tr>
+<tr>
+<td>5463108</td>
+<td>{{cl-acltool}} accepts unsupported IPv6 switch-port matches, causing incorrect hardware packet filtering.</td>
+<td>5.19.0</td>
+<td></td>
+</tr>
+<tr>
 <td>5454899</td>
 <td>When the BFD daemon crashes or is force-killed while BFD is offloaded to hardware or the kernel, the switch does not clean up old offloaded transmit entries. Those stale entries keep sending healthy “Up” messages to peers, so peers think BFD is still fine, while the restarted daemon creates new sessions that remain Down. This leaves the device and its peers in a mismatched state.</td>
 <td>5.19.0</td>
+<td></td>
+</tr>
+<tr>
+<td>5453628</td>
+<td>When a configuration apply causes a {{switchd}} reload that takes longer than 240 seconds, the {{prometheus-sdk-stats}} service stops and does not restart. Interface statistics telemetry stops until you start the service.</td>
+<td>5.16.6-5.19.0</td>
+<td></td>
+</tr>
+<tr>
+<td>5449737</td>
+<td>After you remove 802.1X from host-facing layer 3 ports, some ports keep the {{hostapd}} pre-authentication traffic filter and never learn the host's IPv6 neighbor. In addition, {{hostapd}} might crash.</td>
+<td>5.16.7-5.19.0</td>
 <td></td>
 </tr>
 <tr>
@@ -1074,6 +1125,18 @@ cumulus@switch:~$ sudo ethtool -s swp1 speed 100000 autoneg off lanes 2
 <td>5440931</td>
 <td>In Cumulus Linux 5.19.0, the switch compresses histogram snapshot files to save disk space on platforms with a large number of interfaces. The NetQ 5.3 agent cannot process the compressed files. If you configure a histogram snapshot file on a switch running Cumulus Linux 5.19.0, the NetQ agent stops sending histogram data to the NetQ server.</td>
 <td>5.19.0</td>
+<td></td>
+</tr>
+<tr>
+<td>5440489</td>
+<td>Triggered and immediate LLDP prefix updates transmit only the proxy LLDPDU, which carries the chassis ID, port ID, TTL and prefix TLVs, but not the system name, system description or management address TLVs. Because an LLDP neighbor keys its table on chassis ID plus port ID and retains only the most recently received frame, each proxy-only update overwrites the existing entry and clears those fields until the next periodic LLDP frame arrives.</td>
+<td>5.18.1-5.19.0</td>
+<td></td>
+</tr>
+<tr>
+<td>5432968</td>
+<td>When you enable SNMP on a switch that has BGP neighbors that are not activated for IPv4 unicast (most commonly an EVPN fabric, where overlay neighbors are activated only for EVPN), the entire CUMULUS-BGPVRF-MIB subtree (.1.3.6.1.4.1.40310.7) returns {{No Such Instance}} instead of BGP peer data. The BGP VRF, peer, and route tables are all unavailable, so BGP sessions appear absent instead of reporting their actual state. BGP itself is unaffected and continues to operate normally, and all other MIBs continue to respond.</td>
+<td>5.11.5-5.19.0</td>
 <td></td>
 </tr>
 <tr>
@@ -1099,9 +1162,21 @@ cumulus@switch:~$ sudo ethtool -s swp1 speed 100000 autoneg off lanes 2
 <td></td>
 </tr>
 <tr>
+<td>5419991</td>
+<td>When an interface that is the only member of a next hop group goes down, the kernel deletes the group and the routes that use it. FRR tries to install the BGP routes that still point to the deleted group. </td>
+<td>5.19.0</td>
+<td></td>
+</tr>
+<tr>
 <td>5419474</td>
 <td>When a single configuration change moves ports from a bridge into a VRF, some of the ports remain in the default VRF in hardware, and traffic through them is trapped to the CPU. To work around this issue, make the change in two steps. First, remove the ports from the bridge and apply the configuration, then assign them to the VRF and apply again. To recover affected ports, unset the VRF on those ports and apply, then set the VRF again and apply. Alternatively, restart switchd with the {{systemctl restart switchd}}, command which interrupts traffic.</td>
 <td>5.16.6-5.19.0</td>
+<td></td>
+</tr>
+<tr>
+<td>5414119</td>
+<td>A command used to calculate ECMP path selection crashes with a Python traceback instead of handling the situation cleanly.</td>
+<td>5.13.0-5.19.0</td>
 <td></td>
 </tr>
 <tr>
@@ -1117,9 +1192,45 @@ cumulus@switch:~$ sudo ethtool -s swp1 speed 100000 autoneg off lanes 2
 <td></td>
 </tr>
 <tr>
+<td>5409916</td>
+<td>On NVIDIA SN5400 and SN5600 switches, {{nv show system health}} intermittently reports {{PMIC-12-COMEX-VCORE-OUT1}} as failed when there is no voltage fault.</td>
+<td>5.19.0</td>
+<td></td>
+</tr>
+<tr>
+<td>5398918</td>
+<td>After a warm boot, the switch fails to program the router MAC address for an EVPN layer 3 VNI VRF for a remote VTEP in the hardware forwarding table. This happens when the switch withdraws, then re-advertises routes from that VTEP. Routes and neighbor entries to the remote VTEP still show as installed, but the switch drops routed traffic in the affected VRF to that VTEP. This issue persists until the routes are withdrawn and learned again, or you restart FRR.</td>
+<td>5.11.1-5.19.0</td>
+<td></td>
+</tr>
+<tr>
+<td>5395928</td>
+<td>When you enable DHCPv6 snooping, the {{dhcpsnoop}} service might read beyond the end of a received DHCPv6 packet while parsing the DHCPv6 options.</td>
+<td>5.19.0</td>
+<td></td>
+</tr>
+<tr>
+<td>5385174</td>
+<td>Zebra leaks the layer 2 VNI entry of a deleted VXLAN interface when EVPN is disabled.</td>
+<td>5.19.0</td>
+<td></td>
+</tr>
+<tr>
+<td>5376594</td>
+<td>If the {{/etc/cumulus/ports.conf}} file has a missing or malformed port entry when you apply a breakout configuration with NVUE, the switch crashes.</td>
+<td>5.18.0-5.19.0</td>
+<td></td>
+</tr>
+<tr>
 <td>5376361, 5447155</td>
 <td>{{switchd}} restarts repeatedly because internal SDK threads stop responding, resulting in BGP flaps and about 23 minutes of network recovery time per event.</td>
 <td>5.11.4-5.19.0</td>
+<td></td>
+</tr>
+<tr>
+<td>5376198</td>
+<td>For the NVIDIA MCA4K00 (980-9IAM1-00X001) active copper cable, the platform telemetry metrics report the cable type as a passive copper cable while the NVUE {{nv show interface &lt;swp&gt; transceiver}} command correctly reports it as an active copper cable.</td>
+<td>5.19.0</td>
 <td></td>
 </tr>
 <tr>
@@ -1248,6 +1359,18 @@ cumulus@switch:~$ nv config apply</td>
 <td>5.18.1</td>
 </tr>
 <tr>
+<td>5229804</td>
+<td>When using average packet size and small-packet probability settings, the switch calculates too little headroom buffer . As a result, the recommended buffer and threshold values are not enough in some real traffic scenarios, which might cause packet drops.</td>
+<td>5.18.0-5.19.0</td>
+<td></td>
+</tr>
+<tr>
+<td>5229335</td>
+<td>If a link briefly echoes the switch's own frames during bringup, the IPv6 duplicate address check fails and BGP on that link stays down.</td>
+<td>5.18.0-5.19.0</td>
+<td></td>
+</tr>
+<tr>
 <td>5221359</td>
 <td>NVUE accumulates a large number of internal applied checkpoint revision branches or tags, which slows {{nv config apply}} operations over time and increases disk usage.</td>
 <td>5.16.3-5.19.0</td>
@@ -1302,6 +1425,12 @@ Pin-Priority: 992</td>
 <td>5089768</td>
 <td>When subscribing to gNMI paths that have multiple external paths for a single internal path, you see previous warning logs when there is no issue. </td>
 <td>5.16.5-5.19.0</td>
+<td></td>
+</tr>
+<tr>
+<td>5050909</td>
+<td>Links using copper cables at 200GbE_1x speed may, in rare cases, take longer than expected to come up.</td>
+<td>5.18.0-5.19.0</td>
 <td></td>
 </tr>
 <tr>
@@ -1387,6 +1516,18 @@ sudo reboot</td>
 <td></td>
 </tr>
 <tr>
+<td>4641337</td>
+<td>DHCP relay fails to work correctly on configured ports when interface ranges are used in NVUE.</td>
+<td>5.13.0-5.19.0</td>
+<td></td>
+</tr>
+<tr>
+<td>4627782, 4632942</td>
+<td>In Cumulus Linux 5.11.3, the switch writes harmless {{nvued}} watchdog debug messages ({{safe_sh.py:39 Running: '/usr/bin/systemd-notify WATCHDOG=1'}}) to {{nvued.log}} due to a side effect from a logging-level change and a missing feature in that release.</td>
+<td>5.11.3-5.19.0</td>
+<td></td>
+</tr>
+<tr>
 <td>4608614</td>
 <td>When setting up SSH keys, you have to run {{nv config apply}} twice for the configuration to take effect.</td>
 <td>5.11.3-5.19.0</td>
@@ -1431,6 +1572,12 @@ sudo reboot</td>
 <td></td>
 </tr>
 <tr>
+<td>4535771</td>
+<td>NVUE and JSON commands do not display the local preference after you apply the graceful shutdown community. To work around this issue, use the vtysh {{show bgp &lt;neighbor-id&gt;}} command instead.</td>
+<td>5.14.0-5.19.0</td>
+<td></td>
+</tr>
+<tr>
 <td>4535749</td>
 <td>The {{uc-discards}} field in the {{nv show interface &lt;interface&gt; counters qos egress-queue-stats}} command output is actually the number of packets discarded per queue, but it is wrongly interpreted as bytes. To work around this issue, convert the data shown in bytes to packets by multiplying by 1024 if the data is in KB, 1024x1024 if the data is in MB, and 1024x1024x1024 if the data is in GB.</td>
 <td>5.11.0-5.19.0</td>
@@ -1451,6 +1598,12 @@ sudo reboot</td>
 <tr>
 <td>4531960</td>
 <td>The GNMI Subscription to xpath {{interfaces/interface[name=swp61s0]/state/counters/out-pkts}} with a high sample interval results in an initial response of zero but in subsequent updates, the value is correct. You do not see this issue when the sample interval is 1 second.</td>
+<td>5.14.0-5.19.0</td>
+<td></td>
+</tr>
+<tr>
+<td>4511136</td>
+<td>{{switchd}} might crash when the switch is handling active gNMI subscriptions at the same time as repeated interface flaps.</td>
 <td>5.14.0-5.19.0</td>
 <td></td>
 </tr>
@@ -2091,6 +2244,11 @@ cumulus@switch:~$ sudo ethtool -s swp1 speed 100000 autoneg off lanes 2
 <th> Affects </th>
 </tr>
 <tr>
+<td>5480832</td>
+<td>When you enable the next hop group per source option (nhg-per-origin), if routes start arriving from a different originating switch (a different SoO) than before, the switch might stop updating the next hops of the first originating switch. After a BGP session flap, traffic to the routes of the first switch continue to use old or incorrect paths, even though BGP selects the correct paths.</td>
+<td>5.16.6-5.18.3</td>
+</tr>
+<tr>
 <td>5420177</td>
 <td>With BGP SoO next-hop groups and unnumbered peering, a shut-down neighbor stays in the next-hop groups and the switch continues to send traffic to the shut down neighbor.</td>
 <td>5.18.1-5.18.3</td>
@@ -2121,6 +2279,11 @@ cumulus@switch:~$ sudo ethtool -s swp1 speed 100000 autoneg off lanes 2
 <td></td>
 </tr>
 <tr>
+<td>5386485, 5414562</td>
+<td>NVUE allows layer 3 Dot1Q sub-interfaces and parent ports as part of a bridge domain for the same VLAN but this is not supported.</td>
+<td>5.11.1-5.18.3</td>
+</tr>
+<tr>
 <td>5385916</td>
 <td>NVUE reports installed FIB routes as missing when next hop compatibility mode is enabled. The FIB filter incorrectly drops kernel entries containing both the next hop ID and the compatibility next hops array.</td>
 <td>5.16.3-5.18.3</td>
@@ -2137,6 +2300,11 @@ cumulus@switch:~$ sudo ethtool -s swp1 speed 100000 autoneg off lanes 2
 &lt;li&gt;Remove the marker with the {{rm -f /var/cache/cumulus/platform-sysctl}} command.
 &lt;li&gt;Recreate the files with the {{/usr/lib/cumulus/update-sysctl}} command and apply them with {{sysctl --system}}. 
 &lt;li&gt;Verify that the four files exist and that the {{sysctl net.ipv4.nexthop_compat_mode}} command returns 0.&lt;/li&gt;&lt;/ol&gt;</td>
+<td>5.16.3-5.18.3</td>
+</tr>
+<tr>
+<td>5385095</td>
+<td>After you run an optimized image upgrade, then a factory reset on a switch, a later optimized image upgrade from Cumulus Linux 5.16 or 5.18 might write a GRUB configuration that lacks {{cl_platform=}}. As a result, the switch cannot identify its model after a cold boot. Contact NVIDIA support to obtain a repair script, and to help you check and repair the GRUB configuration. The Cumulus Linux image does not include the script.</td>
 <td>5.16.3-5.18.3</td>
 </tr>
 <tr>

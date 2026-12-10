@@ -124,10 +124,6 @@ pdfhidden: True
 | 2671652 | In VXLAN routing environments, you might experience sub-optimal route convergence delays (longer than five seconds) when a prefix transitions to a new ECMP next-hop group. This condition might occur when a VTEP loses ECMP routes through all uplink peerings, then installs the routes through a different path, such as an MLAG peerlink. | 4.4.0-4.4.6, 5.5.0-5.19.0 | |
 | 2543915 | When you enable a service in the management VRF, <code>systemctl</code> issues a warning similar to the following:<pre>Warning: The unit file, source configuration file or drop-ins of ntp&#64;mgmt.service changed on disk. Run 'systemctl daemon-reload' to reload unit</pre>You can safely ignore this warning. | 4.0.0-5.9.6 | 5.10.0-5.19.0|
 
-### Fixed Issues in 5.9.6
-|  Issue ID 	|   Description	|   Affects	|
-|---	        |---	        |---	    |
-
 ## 5.9.5 Release Notes
 ### Open Issues in 5.9.5
 

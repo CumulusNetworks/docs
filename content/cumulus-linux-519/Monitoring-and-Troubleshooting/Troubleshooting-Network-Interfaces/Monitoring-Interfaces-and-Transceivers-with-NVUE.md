@@ -463,6 +463,12 @@ Action succeeded
 The `nv action clear interface <interface-id> counters` command does not clear counters in the hardware.
 {{%/notice%}}
 
+<!-- REVIEW: From Redmine documentation issue 5499587 (Sharanya Singh, 2026-12-11, target 5.20): if you clear interface counters before an ISSU v2 warm reboot, the interface counters show stale (cumulative since last boot) values after the switch recovers; clear the counters again after warm reboot recovery to get fresh values. The issue gives no further detail (platforms, whether NVUE show or telemetry, whether all counters). ISSU v2 (full resource mode ISSU) is commented out in 5.19 (it is a 5.20 feature), so I added the note to Clear Interface Counters only; confirm that the behavior applies to a 5.19 warm reboot, or remove the note. Delete this comment before publishing. -->
+
+{{%notice note%}}
+After an ISSU warm reboot, the interface counters show the cumulative values after the last boot, including values that you clear before the warm reboot. To show fresh values, run the `nv action clear interface counters` command again after the switch recovers from the warm reboot.
+{{%/notice%}}
+
 ## Clear Interface Physical Layer Error Counters
 
 To clear interface physical layer error counters, run the `nv action clear interface <interface-id> link phy health` command. The command clears the counters at the software level, but not the hardware level.

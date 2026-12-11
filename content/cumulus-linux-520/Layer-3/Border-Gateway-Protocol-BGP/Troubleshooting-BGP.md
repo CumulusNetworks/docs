@@ -1508,6 +1508,18 @@ bit-map
 [route-with-soo]          10.0.1.12/32
 ```
 
+<!-- REVIEW: Drafted from the "Functional Specification: Introduce FAE commands in Routing (FRR) for improved recovery from problems, Phase 1" (FR 5330659, rev 0.2, 9 Dec 2026, Sougata Barik). The spec says FAE commands are not documented in public user guides, so I did not document the hidden FAE clear action (nv action clear fae vrf <vrf-id> router bgp address-family <address-family> soo-route). The spec proposes seven new read-only fields on the existing soo-route show. NVUE finalizes the names, and the release is "to be confirmed by NVUE" (CL 5.20 proposed), so the fields below are unverified and I did not add a What's New entry. The spec gives no sample output with the new fields in NVUE format, so I wrote none. The two clear counters (install-pending-clear-count and install-pending-clear-stale-route-count) exist only with the FAE clear action; confirm whether to document them publicly. Delete this comment before publishing. -->
+
+The `nv show vrf <vrf-id> router bgp address-family <address-family> soo-route <soo-id>` command also shows the following fields, which help you determine if the next hop group for a SOO route is still converging or does not install:
+
+| Field | Description |
+| ----- | ----------- |
+| `soo-timer-running` | Shows `yes` if the SOO timer is running and the next hop group is converging, or `no` if the timer is stopped. |
+| `install-pending-for-msec` | The number of milliseconds that the next hop group has been install pending. The field shows only while the next hop group is install pending. If the value is higher than the BGP per source next hop group convergence maximum time (the default is 20000 milliseconds) and `soo-timer-running` is `no`, the next hop group does not install. |
+| `max-convergence-time-exceeded-count` | The number of times the next hop group exceeded the convergence maximum time. The count is cumulative. |
+| `fib-ack-registered-count` | The number of forwarding information base (FIB) acknowledgments that BGP expects for routes that move to the SOO next hop group. |
+| `fib-ack-pending-count` | The number of FIB acknowledgments that BGP is still waiting for. A value higher than 0 while the next hop group does not install indicates a lost FIB acknowledgment. |
+
 To show peer-bit index mapping information about a specific SOO route, run the `nv show <vrf-id> default router bgp address-family <address-family> soo-route <prefix>` command:
 
 ```

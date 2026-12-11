@@ -347,7 +347,7 @@ In an EVPN multihoming configuration, a remote MAC address remains programmed in
 </tr>
 <tr>
 <td>5267315</td>
-<td>On an MLAG pair, dynamic source NAT stops working after the MLAG init-delay timer expires following a reboot of both MLAG switches. The forward direction continues to work; the switch source-NATs the client packet to the configured pool address and arrives at the destination correctly translated but the return packet is never reverse-translated at the NAT node and is dropped.</td>
+<td>Dynamic source NAT on an MLAG pair requires the client bond to send VLAN-tagged traffic. If the bond sends untagged traffic to a bridge that carries tagged VLANs, replies are dropped after both MLAG switches reboot and the init-delay timer expires. To avoid this issue, configure the client bond to send VLAN-tagged traffic to the MLAG pair.</td>
 <td>5.15.1, 5.16.0-5.16.1, 5.16.5-5.19.0</td>
 <td></td>
 </tr>

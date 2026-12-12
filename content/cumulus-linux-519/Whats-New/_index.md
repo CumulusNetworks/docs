@@ -10,7 +10,7 @@ This document supports the Cumulus Linux 5.19 release, and lists new features an
 
 ## What's New in Cumulus Linux 5.19.1
 
-Cumulus Linux 5.19.1 provides hardware type reporting to telemetry.
+Cumulus Linux 5.19.1 adds hardware type reporting to telemetry.
 
 You can use {{<link url="Upgrading-Cumulus-Linux/#optimized-image-upgrade" text="optimized image upgrade">}} and {{<link url="Upgrading-Cumulus-Linux/#package-upgrade" text="package upgrade ">}} to upgrade the switch to Cumulus Linux 5.19.1 from the following releases. Package upgrade supports ISSU (warm boot) for the 5.17.0 and 5.18 upgrade paths only.
 - 5.16.1 through 5.16.8 (cold boot only; ISSU is not supported)

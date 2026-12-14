@@ -130,6 +130,10 @@ After you upgrade to Cumulus Linux, running NVUE configuration commands might ov
 
 In Cumulus Linux 5.20, the default text output of many `nv show` routing commands (BGP, EVPN, RIB, and nexthop) has a new layout. The data, the JSON and YAML output, and the REST API are unchanged. If you have scripts that parse the text output of these commands, update them or use the `-o json` option. Refer to {{<link url="NVUE-CLI/#routing-show-command-output-layout" text="Routing Show Command Output Layout">}}.
 
+### gNMI Interface Discard Counters
+
+In Cumulus Linux 5.20, the gNMI `in-discards` and `out-discards` interface counter paths report the total of all discard reasons, the same values as the NVUE `in-drops` and `out-drops` fields. The values are higher than in Cumulus Linux 5.19, so alerts that you based on these paths can trigger more often. Refer to {{<link url="gNMI-Streaming/#interface-discard-counters" text="Interface Discard Counters">}}.
+
 ### Link Tracking Customized Files
 
 During optimized image upgrade to Cumulus Linux 5.20, the upgrade process does not carry forward customized `/etc/ifplugd/action.d/ifupdown` and `/etc/default/ifplugd` files by default. The switch uses the default configurations from the new image instead.

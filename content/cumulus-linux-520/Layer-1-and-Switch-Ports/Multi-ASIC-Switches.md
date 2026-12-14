@@ -11,7 +11,7 @@ Container mode is a property of the platform. You do not enable or disable it.
 
 ## Switch Names
 
-Cumulus Linux names the switch containers `switch1` to `switch<N>`, where N is the number of ASICs. The part of the system outside the switch containers is the *admin* side. The admin side owns the management interface, the startup configuration, and the platform services.
+Cumulus Linux names the switch containers `switch1` to `switch<N>`, where N is the number of ASICs (up to 32). The part of the system outside the switch containers is the *admin* side. The admin side owns the management interface, the startup configuration, and the platform services.
 
 <!-- REVIEW: The spec contradicts itself about the container hostname. Requirement FR-1 and Table 3 say the hostname of a switch container is switch<N>. Requirement FR-17 says the container hostname should be the same as the system hostname, so that LLDP shows one hostname for all switches. I omitted the hostname from this table. Resolve before publishing and add the hostname back. Delete this comment before publishing. -->
 
@@ -84,10 +84,15 @@ A front-panel interface in switch N is named `sw<N>p<X>`, where N is the switch 
 - In switch N, only names with the `sw<N>p` prefix are ports. The prefix of a port never changes the port label: the `ports.conf` file in each switch uses the same labels as a single-ASIC switch.
 - A system that does not run in container mode keeps the `swp<X>[s<Y>]` names. A platform that runs in container mode uses the `sw<N>p` names even with one ASIC; the port names are `sw1p<X>`.
 - A modular chassis that does not run in container mode keeps its `sw<slot>p<X>` slot names.
+- Service ports keep their labels, which are unique across the system, so the service port of switch N is `sw<N>p<label>`; for example, `sw2p514`.
 - Linux tools inside a switch container accept and show the `sw<N>p` names; for example `ethtool -m sw1p5` and `ip link show sw1p5`.
 {{%/notice%}}
 
 LLDP, SNMP, sFlow, gNMI, and the telemetry exporters report the `sw<N>p` names to neighbors and monitoring systems.
+
+<!-- REVIEW: Requirement FR-18 in the spec (rev 1.0, 2026-11-04) says to add a marker with "switchN" to syslog messages so that each switch is unique, but it gives no format and its verification column is empty. I documented only the intent, with no example message. Add the message format. Delete this comment before publishing. -->
+
+Syslog messages from a switch container include a `switch<N>` marker that identifies the switch.
 
 ### Access Control Lists
 

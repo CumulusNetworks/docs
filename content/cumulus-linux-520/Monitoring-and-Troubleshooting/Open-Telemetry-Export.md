@@ -421,7 +421,7 @@ To show the PFC watchdog statistics configuration, run the `nv show system telem
 - This setting controls only the OTLP and gNMI export of the PFC watchdog metrics. It does not affect the output of the `nv show interface <interface-id> qos pfc-watchdog` command.
 - The switch exports the head-of-queue discard and RX pause transition statistics with interface statistics, not with this setting.
 - Global telemetry and OTLP or gNMI export settings, such as `nv set system telemetry export otlp state enabled`, still apply.
-{{%endnotice%}}
+{{%/notice%}}
 
 ### LLDP Statistics
 

@@ -114,6 +114,13 @@ For information about gNMI, refer to {{<link url="gNMI-Streaming" text="gNMI Str
 
 ## Updated gNMI Metrics
 
+The following gNMI paths report different values in Cumulus Linux 5.20. Refer to {{<link url="gNMI-Streaming/#interface-discard-counters" text="Interface Discard Counters">}}.
+
+| Path | Change |
+| ---- | ------ |
+| `/interfaces/interface[name]/state/counters/in-discards` | Reports the total of all ingress discard reasons, the same value as the NVUE `in-drops` field and the `HwIfInDiscards` counter. |
+| `/interfaces/interface[name]/state/counters/out-discards` | Reports the total of all egress discard reasons, the same value as the NVUE `out-drops` field and the `HwIfOutDiscards` counter. |
+
 
 ## New OTEL Metrics
 

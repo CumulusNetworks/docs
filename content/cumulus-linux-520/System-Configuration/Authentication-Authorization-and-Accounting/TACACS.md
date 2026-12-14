@@ -55,7 +55,7 @@ cumulus@switch:~$ sudo -E apt-get install tacplus-client
 Configure the following required settings on the switch (the TACACS+ client).
 - Set the IP address or hostname of at least one TACACS+ server.
 - Set the secret (key) shared between the TACACS+ server and client.
-- Set the VRF you want to use to communicate with the TACACS+ server. This is typically the management VRF (`mgmt`), which is the default VRF on the switch.
+- Set the VRF you want to use to communicate with the TACACS+ server. This is typically the management VRF (`mgmt`), which is the default VRF on the switch. To reach different TACACS+ servers through different VRFs, refer to {{<link url="#configure-tacacs-servers-in-different-vrfs" text="Configure TACACS+ Servers in Different VRFs">}}.
 
 If you use NVUE commands to configure TACACS+, you must also set the priority for the authentication order for local and TACACS+ users.
 
@@ -310,6 +310,78 @@ Cumulus Linux supports the following additional Linux parameters in the `etc/tac
 
 {{< /tab >}}
 {{< /tabs >}}
+
+## Configure TACACS+ Servers in Different VRFs
+
+<!-- REVIEW: Drafted from the "HLD | CL 5.20 | #5134813 | Multi-VRF TACACS+ Support" design doc (rev 1.1, 2026-12-02; A. Kassem). The spec says final CLI tokens are subject to OM steering review (open question 3 on architecture sign-off is overdue), and the commands are not in the NVUE command reference yet, so they are unverified. The spec lists these as open: whether authorization and accounting are officially supported in multi-VRF mode (open question 1), IPv6 source IP (11), host names resolved in the caller's VRF (10), same server address in two VRFs (4), downgrade handling (14), and a login with a dead first server taking about 40 s on the final packages versus the spec's 5 s gate (open question 7). I wrote the failover timing and the 2 to 3 second timeout recommendation from the spec; confirm both before publishing. Delete this comment before publishing. -->
+
+By default, Cumulus Linux uses one VRF (the global TACACS+ `vrf` setting, `mgmt`) to reach all TACACS+ servers. If that VRF loses connectivity, all servers become unreachable at the same time. You can configure a VRF and a source IP address for each TACACS+ server so that the switch uses servers in different VRFs, such as `default` and `mgmt`, at the same time. If the switch cannot reach a server, it tries the next server in priority order, even if that server is in a different VRF.
+
+The settings for each server are:
+
+| Setting | Description |
+| ------- | ----------- |
+| `vrf` | The VRF the switch uses to reach the server. If you do not set a VRF for the server, the switch uses the global TACACS+ `vrf`. |
+| `source-ip` | The IPv4 address the switch uses as the source address when it connects to the server. The address must belong to the VRF of the server. If you do not set a source IP address for the server, the switch uses the global TACACS+ `source-ip`; if that is not set either, the kernel chooses the address. |
+
+The following example configures server 10.10.10.10 in VRF `default` with source IP address 10.1.1.1 as the first server, and server 20.20.20.20 in VRF `mgmt` as the second server:
+
+{{< tabs "TabID2701 ">}}
+{{< tab "NVUE Commands ">}}
+
+```
+cumulus@switch:~$ nv set system aaa tacacs server 10.10.10.10 priority 1
+cumulus@switch:~$ nv set system aaa tacacs server 10.10.10.10 vrf default
+cumulus@switch:~$ nv set system aaa tacacs server 10.10.10.10 source-ip 10.1.1.1
+cumulus@switch:~$ nv set system aaa tacacs server 10.10.10.10 secret <secret>
+cumulus@switch:~$ nv set system aaa tacacs server 20.20.20.20 priority 2
+cumulus@switch:~$ nv set system aaa tacacs server 20.20.20.20 vrf mgmt
+cumulus@switch:~$ nv set system aaa tacacs server 20.20.20.20 secret <secret>
+cumulus@switch:~$ nv set system aaa authentication order tacacs local
+cumulus@switch:~$ nv config apply
+```
+
+To return a server to the global value, run the `nv unset system aaa tacacs server <server-id> vrf` or `nv unset system aaa tacacs server <server-id> source-ip` command.
+
+{{< /tab >}}
+{{< tab "Linux Commands ">}}
+
+Add the `server_vrf` and `server_source_ip` parameters after the `server` line of the server in the `/etc/tacplus_servers` file. Each parameter applies to the `server` line that precedes it. The `vrf` and `source_ip` parameters remain the global values for servers that do not have their own.
+
+```
+cumulus@switch:~$ sudo nano /etc/tacplus_servers
+timeout=5
+secret=<secret>
+server=10.10.10.10
+server_vrf=default
+server_source_ip=10.1.1.1
+secret=<secret>
+server=20.20.20.20
+server_vrf=mgmt
+vrf=mgmt
+```
+
+After you edit the file, restart `auditd`.
+
+{{< /tab >}}
+{{< /tabs >}}
+
+When you apply the configuration, NVUE checks that:
+- The VRF of each server exists.
+- The source IP address of each server belongs to the VRF of that server. If you set a global source IP address and use servers in more than one VRF, NVUE rejects the configuration unless each server that is not in the VRF of that address has its own source IP address. After a reboot or an upgrade, NVUE shows a warning instead of rejecting the configuration.
+- You do not delete or rename a VRF that a server uses.
+
+{{%notice note%}}
+- The switch tries servers in priority order, regardless of VRF, and fails over to the next server only when it cannot reach a server (a timeout, no route, a refused connection, or a protocol error). If the TACACS+ server rejects a password, the login ends and the switch does not try the next server.
+- A server that does not answer costs the full `timeout` value for each connection the switch tries, and a login makes several connections. A login with an unreachable first server can take longer than 30 seconds. NVIDIA recommends that you set the `timeout` to 2 or 3 seconds when you use servers in different VRFs.
+- Use IP addresses instead of host names for servers in a non-default VRF. The switch resolves host names in the VRF of the calling program, not in the VRF of the server.
+- The source IP address must be an IPv4 address.
+- Authorization and accounting with servers in different VRFs show a warning when you apply the configuration. If a session fails over to another server, the start and stop accounting records can reach different servers.
+- You can configure a maximum of eight TACACS+ servers in total, in any number of VRFs.
+- Before you downgrade to a release that does not support a VRF and source IP address for each server, unset the `vrf` and `source-ip` settings for each server.
+{{%/notice%}}
+
+To show the VRF and source IP address you configure for each server, run the `nv show system aaa tacacs server` command. A server that uses the global values shows no `vrf` or `source-ip`; the effective values are in the `/etc/tacplus_servers` file.
 
 ## TACACS+ Accounting
 

@@ -292,6 +292,25 @@ Regex for specific keys (such as `“interface-id=swp*”`) is not supported.
 
 Cumulus Linux provides a list of supported gNMI metrics {{<exlink url="https://github.com/NVIDIA/networking-yang" text="here" >}}. To see a list of the new metrics for Cumulus Linux 5.20, refer to {{<link url="New-and-Updated-Telemetry-Metrics" text="New and Updated Telemetry Metrics">}}.
 
+### Interface Discard Counters
+
+<!-- REVIEW: From Redmine documentation issue 5499758 (Suresh Nulu, 2026-12-12, target 5.20; cumulus-tools-golang MR 469). The issue asks for this behavior to be documented wherever gNMI interface counters are described. I documented it in gNMI Streaming.md, New-and-Updated-Telemetry-Metrics.md, and Release Considerations. The issue covers the gNMI paths only; I did not change the OTEL metric descriptions (nvswitch_interface_if_in_discards and nvswitch_interface_if_out_discards); confirm whether OTEL changed too. The issue says the general discard counter has no path of its own. Delete this comment before publishing. -->
+
+In Cumulus Linux 5.20, the `/interfaces/interface[name]/state/counters/in-discards` and `/interfaces/interface[name]/state/counters/out-discards` paths report the total of all discard reasons. The values match the `in-drops` and `out-drops` fields in the NVUE `nv show interface <interface-id> counters` command output and the `HwIfInDiscards` and `HwIfOutDiscards` counters in the `ethtool -S` command output.
+
+| Path | Total includes |
+| ---- | -------------- |
+| `in-discards` | General discards, loopback filter discards (`in-loopback-drops`), policy engine (ACL) discards (`in-acl-drops`), VLAN membership discards (`in-vlan-membership-drops`), and VLAN tag and frame type discards (`in-vlan-tag-allowance-drops`). |
+| `out-discards` | General discards, VLAN membership discards (`out-vlan-membership-drops`), link down discards, port isolation discards, policy engine (ACL) discards (`out-acl-drops`), STP filter discards (`out-stp-filter-drops`), SLL discards (`out-sll-drops`), and head-of-queue discards (`out-hoq-drops`). |
+
+{{%notice note%}}
+- The paths for each discard reason in the table are unchanged. You do not need to add them to get the totals.
+- The general discard counter has no path of its own. The switch includes it only in the totals.
+- The ASIC does not support link down and port isolation discards, so these counters are always 0.
+- The `in-link-down-drops` and `out-hoq-stall-drops` paths are separate and are not part of the totals.
+- Before Cumulus Linux 5.20, the `in-discards` and `out-discards` paths reported the SDK RFC 2863 counter, and the `in-discards` path stayed at 0 for most discards. The values of these two paths are higher in Cumulus Linux 5.20 than in 5.19, so alerts that you based on them can trigger more often.
+{{%/notice%}}
+
 ### User Credentials and Authentication
 
 User authentication is enabled by default. gNMI subscription requests must include the user authentication credentials with NVUE API access permissions, either in an HTTP basic authentication header according to RFC7617 or a gRPC metadata header.

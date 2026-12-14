@@ -397,6 +397,32 @@ cumulus@switch:~$ nv config apply
 
 To show interface statistics configuration, run the `nv show system telemetry interface-stats` command.
 
+### PFC Watchdog Statistics
+
+<!-- REVIEW: Drafted from the "PFC Watchdog and Queue Telemetry Export (xAI)" functional spec (rev 0.2, 2026-12-07; FR 4856490). The spec lists these commands as customer-facing; the command reference does not have them yet, so they are unverified. Delete this comment before publishing. -->
+
+On a switch with the Spectrum-4 or Spectrum-6 ASIC, you can export [PFC watchdog statistics](#interface-statistic-format) for each physical interface that has PFC watchdog enabled. PFC watchdog statistics export is disabled by default. To enable the export, run the `nv set system telemetry pfc-watchdog-stats export state enabled` command:
+
+```
+cumulus@switch:~$ nv set system telemetry pfc-watchdog-stats export state enabled
+cumulus@switch:~$ nv config apply
+```
+
+You can adjust the PFC watchdog statistics sample interval (in seconds). You can specify a value between 30 and 86400. The default value is 30, which is also the minimum.
+
+```
+cumulus@switch:~$ nv set system telemetry pfc-watchdog-stats sample-interval 60
+cumulus@switch:~$ nv config apply
+```
+
+To show the PFC watchdog statistics configuration, run the `nv show system telemetry pfc-watchdog-stats` command.
+
+{{%notice note%}}
+- This setting controls only the OTLP and gNMI export of the PFC watchdog metrics. It does not affect the output of the `nv show interface <interface-id> qos pfc-watchdog` command.
+- The switch exports the head-of-queue discard and RX pause transition statistics with interface statistics, not with this setting.
+- Global telemetry and OTLP or gNMI export settings, such as `nv set system telemetry export otlp state enabled`, still apply.
+{{%endnotice%}}
+
 ### LLDP Statistics
 
 When you enable LLDP statistic open telemetry, the switch exports neighbor, port, and chassis information. LLDP metrics are useful to get a network topology to optimize and efficiently use network resources. Knowing the network layout makes it easier to configure network devices. To enable the [LLDP statistics](#lldp-statistic-format):
@@ -1925,7 +1951,7 @@ The microburst metrics carry an `interface` label, a `direction` label (`rx` or 
 
 The interface statistic data samples that the switch exports to the OTEL collector are {{<exlink url="https://opentelemetry.io/docs/specs/otel/metrics/data-model/#gauge" text="gauge streams">}} that include the interface name as an attribute and the statistics value reported in the asDouble {{<exlink url="https://opentelemetry.io/docs/specs/otel/metrics/data-model/#exemplars" text="exemplar">}}.
 
-<!-- REVIEW: The PFC Watchdog tab below is drafted from the "PFC Watchdog and Queue Telemetry Export (xAI)" functional spec (rev 0.1 initial draft, 2026-11-30; FR 4856490), which says the final metric names and gNMI paths are not frozen (open items OI-2, OI-3, OI-11). Confirm every metric name and the label sets before publishing. Open points from the spec: whether the watchdog metrics export by default under interface statistics or behind an opt-in class (OI-11, about 25 series for each port); whether a recovery count is accepted as a new metric (OI-2); Multi-ASIC applicability (OI-10). Spec timing note: a storm that starts and ends within one export interval shows only in the counters, not in the status metric. The spec also describes the existing sp_rx_pause_transition metric as currently suppressed and re-enabled only if SDK and firmware confirm Spectrum-4 and Spectrum-6 support (OI-1); I did not document it. Delete this comment before publishing. -->
+<!-- REVIEW: The PFC Watchdog tab below is drafted from the "PFC Watchdog and Queue Telemetry Export (xAI)" functional spec (rev 0.2, 2026-12-07; FR 4856490). The spec still lists the YANG node names and schema review as open (OI-2, OI-3) and multi-ASIC applicability as undecided (OI-6, OI-10). Confirm every metric name before publishing. The spec describes the existing sp_rx_pause_transition metric as exported only if SDK and firmware confirm Spectrum-4 and Spectrum-6 support (OI-1); it is not documented here. A storm that starts and ends within one export interval shows only in the counters and timestamps, not in the status metric. Delete this comment before publishing. -->
 
 {{< tabs "TabID319 ">}}
 {{< tab "Interface Statistics ">}}
@@ -2046,16 +2072,19 @@ The switch collects and exports the following additional interface traffic class
 {{< /tab >}}
 {{< tab "PFC Watchdog ">}}
 
-On a switch with the Spectrum-4 or Spectrum-6 ASIC, the switch exports the following PFC watchdog statistics for each physical interface when you enable interface statistics export. PFC watchdog statistics follow the interface selection for interface statistics. For a port that does not have PFC watchdog enabled, the switch exports the state `disabled`, the status `NO_CONFIG` for traffic classes 0 through 7, and a count of 0.
+On a switch with the Spectrum-4 or Spectrum-6 ASIC, the switch exports the following PFC watchdog statistics for each physical interface when you enable [PFC watchdog statistics export](#pfc-watchdog-statistics). The switch exports the traffic class metrics for all eight traffic classes (0 through 7) on each eligible port.
 
 |  Name | Description |
 |------ | ----------- |
-| `nvswitch_interface_pfc_watchdog_state_info [interface][state]` | PFC watchdog state of the interface: `enabled` or `disabled`. The value is always 1; the `state` label carries the state. |
-| `nvswitch_interface_tc_pfc_watchdog_status_info [interface][tc][status]` | PFC watchdog status of the traffic class: `NO_CONFIG`, `INIT`, `OK`, or `DEADLOCK`. The value is always 1; the `status` label carries the status. |
-| `nvswitch_interface_tc_pfc_watchdog_deadlock_count [interface][tc]` | Number of times the traffic class entered the deadlock state (PFC watchdog mitigation entries) since you enabled PFC watchdog or last cleared the count. |
-| `nvswitch_interface_tc_pfc_watchdog_recovery_count [interface][tc]` | Number of times the traffic class left the deadlock state (PFC watchdog mitigation exits) since you enabled PFC watchdog or last cleared the count. |
+| `nvswitch_interface_pfc_watchdog_enabled [interface]` | PFC watchdog state of the interface: 1 if PFC watchdog is enabled, 0 if disabled. |
+| `nvswitch_interface_tc_pfc_watchdog_status [interface][tc]` | PFC watchdog status of the traffic class: 0 (`NO_CONFIG`), 1 (`INIT`), 2 (`OK`), or 3 (`DEADLOCK`). |
+| `nvswitch_interface_tc_pfc_watchdog_deadlock_count [interface][tc]` | Number of times the traffic class entered the deadlock state (PFC watchdog mitigation entries). |
+| `nvswitch_interface_tc_pfc_watchdog_last_detection_timestamp [interface][tc]` | Time of the last deadlock detection for the traffic class, in nanoseconds since the Unix epoch. The value is 0 if the traffic class has not entered the deadlock state. |
+| `nvswitch_interface_tc_pfc_watchdog_last_recovery_timestamp [interface][tc]` | Time that the traffic class last left the deadlock state, in nanoseconds since the Unix epoch. The value is 0 if the traffic class has not left the deadlock state. |
 
-The deadlock and recovery counts reset when you disable PFC watchdog on the interface, when `switchd` restarts, when the switch reboots, and when you clear the counts with the `nv action clear interface <interface-id> qos pfc-watchdog deadlock-count` command. ISSU preserves the counts. The switch exports the existing `nvswitch_interface_discards_egress_hoq` and `nvswitch_interface_discards_egress_hoq_stall` metrics for head-of-queue discards.
+The deadlock count resets when you disable PFC watchdog on the interface, when `switchd` restarts, when the switch reboots, and when you clear the count with the `nv action clear interface <interface-id> qos pfc-watchdog deadlock-count` command. The exported count updates at the next export interval. Clearing the count does not reset the last detection and last recovery timestamps. ISSU preserves the counts.
+
+The switch exports the existing `nvswitch_interface_discards_egress_hoq` and `nvswitch_interface_discards_egress_hoq_stall` metrics for head-of-queue discards with interface statistics.
 
 {{< /tab >}}
 {{< tab "Priority Group ">}}

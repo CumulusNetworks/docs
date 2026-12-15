@@ -467,6 +467,20 @@ You can configure the switch to allow local fallback authentication for a user w
 
 To allow local fallback authentication for a user, add a local privileged user account on the switch with the same username as a TACACS user. A local user is always active even when the TACACS service is not running.
 
+<!-- REVIEW: Drafted from the "FS – TACACS+ Reject No Local Fallback" functional specification (rev 1.0, 2026-11-05, P. Chaudhary; FR 5100806). The spec asks for an update to this section after the feature. The spec has no quality label, lists no sign-off, and says the LDAP success jump problem for three orders (tacacs local ldap, radius tacacs local ldap, tacacs radius local ldap with lockout enabled, where a valid LDAP user is denied) is tracked separately; I did not document it. The spec says that a reject at the password step ends the login, and that a user that the server does not know continues to the next method. The Multiple TACACS+ Servers consideration on this page says the client tries the second server after an explicit failure; reconcile that statement with the spec before publishing. The Both TACACS+ and RADIUS AAA Clients consideration says Cumulus Linux does not attempt RADIUS login when both clients are installed; the spec notes that both PAM modules try their servers on a VM and intends to support all authentication orders. Confirm and update that statement. Delete this comment before publishing. -->
+
+The authentication order you configure with the `nv set system aaa authentication order` command controls how the switch uses TACACS+, RADIUS, LDAP, and local authentication. For every authentication order that contains `tacacs`, with account lockout enabled or disabled:
+- If a reachable TACACS+ server accepts the password, the login succeeds.
+- If a reachable TACACS+ server rejects the user, the login fails. The switch does not try any method that follows `tacacs` in the authentication order (RADIUS, LDAP, or local). The switch accepts a local password after a reject only if `local` is before `tacacs` in the authentication order.
+- If no TACACS+ server is reachable, or if the TACACS+ server does not know the user, authentication continues with the next method in the authentication order. The switch accepts a valid local password even if `local` is not in the authentication order, because Cumulus Linux adds `local` at the end.
+- With account lockout enabled, a TACACS+ reject counts as a failed login attempt.
+
+The behavior is the same for every service that uses the common authentication stack: SSH, console or serial login, `su`, and `sudo`. Users with a user ID of 1000 or lower, such as `root` and `cumulus`, do not use TACACS+ or RADIUS and authenticate locally only.
+
+{{%notice note%}}
+Some TACACS+ servers delay each reject by about 1 second to slow down password-guessing attacks. Set the TACACS+ `timeout` to a value that is longer than the delay of the server. Otherwise, the reject arrives after the timeout, the switch treats the server as unreachable, and authentication continues to the next method in the authentication order. The default timeout is 5 seconds.
+{{%/notice%}}
+
 {{%notice note%}}
 - If the TACACS server is unreachable when you use local fallback authentication, the login process might take a long time. To work around this issue, set the TACACS timeout to a low value (such as 1) with the `nv set system aaa tacacs timeout` command. Even with a low timeout value, you might experience a delay of approximately 20 to 30 seconds when logging in. The number of seconds might vary depending on the number of configured TACACS servers.
 - When the authentication order is `tacacs local ldap`, `radius tacacs local ldap`, or `tacacs radius local ldap` and `lockout` is enabled, Cumulus Linux denies login to a valid LDAP user. This issue has no impact on how the switch handles TACACS+ rejects. NVIDIA tracks authentication order separately with the LDAP owners.

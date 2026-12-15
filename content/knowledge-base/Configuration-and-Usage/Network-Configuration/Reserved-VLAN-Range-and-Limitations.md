@@ -36,7 +36,7 @@ The minimum number of VLAN IDs required in the reserved VLAN range depends on th
 
 ## Determine the Reserved VLAN Range
 
-- NVIDIA Spectrum switches running Cumulus Linux 5.0 and later require a reserved VLAN for every bridge and QinQ bridge, plus two.
+- NVIDIA Spectrum switches running Cumulus Linux 5.0 and later require a reserved VLAN for every bridge and QinQ bridge, plus one.
 - NVIDIA Spectrum switches running Cumulus Linux 4.4 and earlier require a reserved VLAN for every bridge, physical interface, layer 3 subinterface, and QinQ bridge, plus one.
 - Broadcom switches running Cumulus Linux 4.3 and earlier require a reserved VLAN for every bridge, physical interface, layer 3 subinterface, and QinQ bridge, plus one.
 
@@ -73,7 +73,7 @@ The example below provides Linux-type shell commands to help you determine the i
    ```
 
 5. Add the totals from step 1 through step 4.
-   - For NVIDIA Spectrum switches running 5.0 and later: Bridges + (implied QinQ bridges) + 2 = MINIMUM for configuration.
+   - For NVIDIA Spectrum switches running 5.0 and later: Bridges + (implied QinQ bridges) + 1 = MINIMUM for configuration.
    - For NVIDIA Spectrum switches running 4.4 and earlier: Interfaces + bridges + (implied QinQ bridges) + layer 3 sub interfaces + 1 = MINIMUM for configuration.
    - For Broadcom switches running 4.3 and earlier: Interfaces + bridges + (implied QinQ bridges) + layer 3 sub interfaces + 1 = MINIMUM for configuration.
 

@@ -78,6 +78,25 @@ Cumulus Linux 5.20 uses a new installer and disk layout. There is no in-place up
 For a Spectrum-6 switch, you must upgrade BMC before you upgrade Cumulus Linux. Before you upgrade to Cumulus Linux 5.20.0, you must upgrade the BMC firmware to version 88.0070.1910 and the ERoT firmware to version 02.00.0048.0000_n05. The ERoT firmware upgrade requires a power cycle of the switch to activate. For information about upgrading BMC, refer to {{<link url="BMC" text="BMC">}}.
 {{%/notice%}}
 
+### Firmware and Related Component Upgrades
+
+<!-- REVIEW: Drafted from the email "Upgrade Documentation for NOS and Related Components" (J. Shah, 2026-12-14), which asks for each component: why the upgrade is needed and what changes, whether it is mandatory, whether it upgrades with the NOS or separately and in what order, the effect on the switch and on ISSU (automatic reboot or manual power cycle), where to download it, and whether the list is complete (for example ONIE). I filled the cells that the 5.20 docs support (BMC page, Upgrade Requirements, Packages page, ONIE install page). Every cell that says "To be confirmed" needs an answer from the BIOS, CPLD, SSD, ONIE, and ASIC firmware owners; I did not find versions, order, or reboot behavior for them in the docs or specs I have. The "why" and "what changed" columns are not filled for any component; the email asks for them and they need release-note-level input from each owner. Delete this comment before publishing. -->
+
+The following table shows which components Cumulus Linux upgrades with the operating system, which components you upgrade separately, the order of the upgrade, and the effect on the switch. For the versions of the packages in the Cumulus Linux image, refer to {{<link title="Cumulus Linux 5.20 Packages" text="Cumulus Linux 5.20 Packages">}}.
+
+| Component | Version in 5.20.0 | Upgraded with Cumulus Linux? | Upgrade requirement and order | Effect on the switch and ISSU | Where to get it |
+| --------- | ----------------- | ---------------------------- | ----------------------------- | ----------------------------- | --------------- |
+| Cumulus Linux image (SDK, MFT, hardware management, NVUE, kernel, FRR, telemetry) | Refer to {{<link title="Cumulus Linux 5.20 Packages" text="Cumulus Linux 5.20 Packages">}} | Yes | Upgrade with {{<link url="Upgrading-Cumulus-Linux/#optimized-image-upgrade" text="optimized image upgrade">}} or {{<link url="Upgrading-Cumulus-Linux/#onie-image-upgrade" text="ONIE">}}. For the releases from which you can upgrade, refer to Upgrade Requirements above. | ISSU (warm boot) is supported from the releases listed in Upgrade Requirements, except on the SN6600-LD switch. | {{<exlink url="https://enterprise-support.nvidia.com/s/downloads" text="NVIDIA Enterprise Support Portal">}} |
+| ASIC firmware | To be confirmed | Yes. On a Spectrum-6 switch, automatic update is on by default; refer to {{<link url="BMC/#configure-automatic-firmware-updates" text="Configure Automatic Firmware Updates">}}. | No separate step. The first boot after an ONIE install updates the ASIC firmware unconditionally. | The management interface and SSH are not available until the first boot update completes. To be confirmed: effect on ISSU. | Included in the Cumulus Linux image |
+| BMC (Spectrum-6 switch) | 88.0070.1910 | No. Separate firmware package. | Required before you upgrade to Cumulus Linux 5.20.0. Upgrade BMC first, then ERoT activation, then Cumulus Linux. Refer to {{<link url="BMC/#upgrade-bmc-and-cumulus-linux" text="Upgrade BMC and Cumulus Linux">}}. | The install resets the BMC to activate the firmware. The install does not reset the host or Cumulus Linux. | {{<exlink url="https://enterprise-support.nvidia.com/s/downloads" text="NVIDIA Enterprise Support Portal">}}; install with NVUE as described in {{<link url="BMC/#install-bmc" text="Install BMC">}} |
+| ERoT (Spectrum-6 switch) | 02.00.0048.0000_n05 | No. Same package as BMC. | Required before you upgrade to Cumulus Linux 5.20.0. Install with the BMC package, then power cycle the switch. | Requires a manual power cycle to activate; the whole switch, including the host, is unreachable for about 4 minutes. | Same package as BMC |
+| BIOS | To be confirmed | To be confirmed | To be confirmed | To be confirmed | To be confirmed |
+| CPLD (CPLD1 through CPLD4) | To be confirmed | To be confirmed | To be confirmed | To be confirmed | To be confirmed |
+| SSD firmware | To be confirmed | To be confirmed | To be confirmed | To be confirmed | To be confirmed |
+| ONIE | To be confirmed | To be confirmed | To be confirmed | To be confirmed | To be confirmed |
+
+To show the firmware versions on the switch, run the `nv show platform firmware` command.
+
 ### Linux Configuration Files Overwritten
 
 If you use Linux commands to configure the switch, read the following information before you upgrade to Cumulus Linux 5.20.

@@ -33,6 +33,7 @@ Cumulus Linux 5.20.0 passes testing and validation as part of the Spectrum-X ref
 - {{<link url="Monitoring-Interfaces-and-Transceivers-with-NVUE/#manage-laser-source-firmware" text="Laser source (ELS) firmware install on CPO switches">}}
 - {{<link url="DHCP-Relays/#dhcpv6-relay-options-18-37-and-79" text="DHCPv6 relay options 18 (Interface-ID), 37 (Remote-ID), and 79 (Client Link-Layer Address)">}} (Beta)
 - {{<link url="TACACS/#configure-tacacs-servers-in-different-vrfs" text="TACACS+ servers in different VRFs, with a VRF and source IP address for each server">}}
+- {{<link url="TACACS/#local-fallback-authentication" text="TACACS+ reject stops authentication with no fallback to RADIUS, LDAP, or local">}}
 - NVUE
   - {{<link url="Monitoring-Interfaces-and-Transceivers-with-NVUE/#amber-phy-health-management" text="PHY link recovery counters">}} 
   - {{<link url="NVUE-CLI/#routing-show-command-output-layout" text="Compact, grep-friendly text output for BGP, EVPN, RIB, and nexthop nv show commands">}}
@@ -154,6 +155,12 @@ In Cumulus Linux 5.20, the default text output of many `nv show` routing command
 ### gNMI Interface Discard Counters
 
 In Cumulus Linux 5.20, the gNMI `in-discards` and `out-discards` interface counter paths report the total of all discard reasons, the same values as the NVUE `in-drops` and `out-drops` fields. The values are higher than in Cumulus Linux 5.19, so alerts that you based on these paths can trigger more often. Refer to {{<link url="gNMI-Streaming/#interface-discard-counters" text="Interface Discard Counters">}}.
+
+### TACACS+ Authentication After a Reject
+
+In Cumulus Linux 5.20, when a reachable TACACS+ server rejects a user, authentication stops. In earlier releases, for many authentication orders that contain `tacacs`, the switch continued to the methods after `tacacs` and accepted a local, RADIUS, or LDAP password after a reject. After you upgrade, a user that TACACS+ rejects can no longer log in with a password from a method that follows `tacacs` in the authentication order. The switch accepts a local password after a reject only if `local` is before `tacacs` in the authentication order. NVUE regenerates the authentication stack the first time you apply the configuration after the upgrade; you do not need to change the configuration. For more information, refer to {{<link url="TACACS/#local-fallback-authentication" text="Local Fallback Authentication">}}.
+
+If you configure the authentication order incorrectly and no password login works, you can still log in with an SSH public key, from a root shell that is already open, or from rescue mode, which you select from the boot menu on the console. NVIDIA recommends that you add an SSH public key for at least one administrative account before you change the authentication order.
 
 ### Link Tracking Customized Files
 

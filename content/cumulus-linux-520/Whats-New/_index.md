@@ -37,6 +37,7 @@ Cumulus Linux 5.20.0 passes testing and validation as part of the Spectrum-X ref
 - NVUE
   - {{<link url="Monitoring-Interfaces-and-Transceivers-with-NVUE/#amber-phy-health-management" text="PHY link recovery counters">}} 
   - {{<link url="NVUE-CLI/#routing-show-command-output-layout" text="Compact, grep-friendly text output for BGP, EVPN, RIB, and nexthop nv show commands">}}
+  - {{<link url="NVUE-API/#tls-profiles" text="TLS profiles for the NVUE REST API, with post-quantum (ML-KEM and ML-DSA) key exchange and authentication">}}
 - Telemetry
   - {{<link url="Open-Telemetry-Export/#open-telemetry-on-spectrum-1-switches" text="Open telemetry export and gNMI streaming on Spectrum-1 switches">}} (Beta)
   - {{<link url="New-and-Updated-Telemetry-Metrics" text="PHY link recovery metrics (OTEL and gNMI">}}
@@ -161,6 +162,10 @@ In Cumulus Linux 5.20, the gNMI `in-discards` and `out-discards` interface count
 In Cumulus Linux 5.20, when a reachable TACACS+ server rejects a user, authentication stops. In earlier releases, for many authentication orders that contain `tacacs`, the switch continued to the methods after `tacacs` and accepted a local, RADIUS, or LDAP password after a reject. After you upgrade, a user that TACACS+ rejects can no longer log in with a password from a method that follows `tacacs` in the authentication order. The switch accepts a local password after a reject only if `local` is before `tacacs` in the authentication order. NVUE regenerates the authentication stack the first time you apply the configuration after the upgrade; you do not need to change the configuration. For more information, refer to {{<link url="TACACS/#local-fallback-authentication" text="Local Fallback Authentication">}}.
 
 If you configure the authentication order incorrectly and no password login works, you can still log in with an SSH public key, from a root shell that is already open, or from rescue mode, which you select from the boot menu on the console. NVIDIA recommends that you add an SSH public key for at least one administrative account before you change the authentication order.
+
+### NVUE REST API TLS Settings
+
+Cumulus Linux 5.20 adds control over the TLS settings of the NVUE REST API with TLS profiles. It does not add post-quantum key exchange to the REST API. A REST API with no TLS profile selected already negotiates the `X25519MLKEM768` hybrid group with PQC-capable TLS 1.3 clients, and the TLS behavior is the same as in Cumulus Linux 5.19 until you select a TLS profile. After you upgrade, the `hybrid`, `pure-pqc`, and `cnsa2.0` built-in profiles are present and no profile is selected for the REST API. Refer to {{<link url="NVUE-API/#tls-profiles" text="TLS Profiles">}}.
 
 ### Link Tracking Customized Files
 

@@ -164,10 +164,10 @@ Cumulus Linux calculates the total number of VLAN elements as the number of VLAN
 
 ## Reserved VLAN Range
 
-For hardware data plane internal operations, the switching silicon requires VLANs for every physical port, Linux bridge, and layer 3 subinterface. Cumulus Linux reserves a range of VLANs by default; the reserved range is 3725-3999.
+For hardware data plane internal operations, Cumulus Linux uses one VLAN from the reserved range for each bridge, including each QinQ bridge, plus one VLAN that is always reserved for routed ports. Layer 3 subinterfaces do not consume VLANs from the reserved range. Cumulus Linux reserves a range of VLANs by default; the reserved range is 3725-3999.
 
 {{%notice tip%}}
-If the reserved VLAN range conflicts with any user-defined VLANs, you can modify the range. The new range must be a contiguous set of VLANs with IDs between 2 and 4094. For a single VLAN-aware bridge, the minimum size of the range is 2 VLANs. For multiple VLAN-aware bridges, the minimum size of the range is the number of VLAN-aware bridges on the system plus one.
+If the reserved VLAN range conflicts with any user-defined VLANs, you can modify the range. The new range must be a contiguous set of VLANs with IDs between 2 and 4094. The minimum size of the range is the number of VLAN-aware bridges and QinQ bridges on the system, plus one.
 {{%/notice%}}
 
 To configure the reserved range, edit the `/etc/cumulus/switchd.conf` file to uncomment the `resv_vlan_range` line and specify a new range. After you save the file, you must restart `switchd`.

@@ -164,6 +164,24 @@ Action succeeded
 If the destination server requires a username and password, include them in the URL, for example `scp://<username>:<password>@<server>/<path>`. NVIDIA recommends key-based authentication where the destination server supports it, so a password does not appear in `nv config diff` or in the switch command history.
 {{%/notice%}}
 
+## Install SSD Firmware
+
+<!-- REVIEW: Drafted from the "Functional Specification for NAND Log Extraction and Firmware Update on Virtium, Phison and SMI NVMe SSDs" (rev 0.1, 2026-11-23, S. Bandlamudi; FR 5224680 and 5340715). The spec lists these commands as delivered in 5.19 and gives only one-line test descriptions of the force, skip-reboot, and skip-version-check options; the governing "Functional Specification for Platform Firmware Upgrades" is not available to me, so the commands, the option behavior, the supported drives, and the reboot behavior are unverified. Confirm the fetch command for the SSD component, whether the install reboots the switch by default, and the output. Phison SSDs are not available on Spectrum platforms, so I list only Virtium and Silicon Motion (SMI). The spec says 5.20 unit testing of the firmware update path is still open. Delete this comment before publishing. -->
+
+You can install firmware on a Virtium or Silicon Motion (SMI) NVMe SSD with the `SSD` platform firmware component. Cumulus Linux stages the firmware files in the `/etc/fae_platform_firmware/ssd/` directory.
+
+To show the SSD firmware state, including the installed firmware version and the part number, run the `nv show platform firmware SSD` command.
+
+To install a staged firmware file, run the `nv action install platform firmware SSD files <file-id>` command. You can use the following options:
+
+| Option | Description |
+| ------ | ----------- |
+| `force` | Overrides the installation checks that apply. |
+| `skip-reboot` | Completes the installation without an automatic reboot when the installation otherwise triggers one. |
+| `skip-version-check` | Installs the firmware without the firmware version check. |
+
+To delete, rename, or upload a staged SSD firmware file, use the commands described in {{<link url="#manage-staged-firmware-files" text="Manage Staged Firmware Files">}} with `SSD` as the platform component ID.
+
 ## Configure Automatic Firmware Updates
 
 You can configure whether Cumulus Linux automatically updates the staged files for a platform firmware component, and whether a component uses the default firmware source or a custom one you staged yourself. In Cumulus Linux 5.19 and later, these settings apply only to the Spectrum-6 component. The `nv show platform firmware` command shows `auto-update` and `fw-source` only for Spectrum-6; BIOS, BMC, CPLD1 through CPLD4, EROT-BMC, and SSD show neither. BIOS, SSD, and BMC do not support `auto-update`. Use `Spectrum-6` as the component ID; `ASIC` is not a valid ID.

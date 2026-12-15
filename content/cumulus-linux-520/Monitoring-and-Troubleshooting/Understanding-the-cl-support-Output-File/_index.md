@@ -191,14 +191,16 @@ Please send /var/support/cl_support_leaf01_20240214_184806.txz to Cumulus suppor
 
 ## Collect the NVMe NAND Debug Log
 
-On an NVIDIA platform with a Virtium NVMe SSD, every `cl-support` run (automatic or manual) also collects the SSD's internal NAND debug log, which Virtium uses to root-cause SSD failures. Collection requires no user action or configuration.
+<!-- REVIEW: The governing spec for this section ("Functional specification for NVMe NAND debug log collection in cl-support", rev 1.5, 2026-11-23, FR 5172489) now says the collection scope is Virtium, Phison, and SMI NVMe SSDs with specific part numbers (VTPM24CEXI080-BM110006, ESLS080GTUE-A329IJ1-TYJN, MD681GEEBC82), and its appendix says SMI collection applies to 5.19 and 5.20 with ssd-dump-tools 1.0.4. The body of that spec still says cl-support collects only from Virtium and skips other models, and it lists an SMI SSD (MD681GEFBC82) as a negative test. The follow-up spec says Phison SSDs are not available on Spectrum platforms. I added SMI to this section and left Phison out; confirm the supported vendors and part numbers. Delete this comment before publishing. -->
+
+On an NVIDIA platform with a Virtium or Silicon Motion (SMI) NVMe SSD, every `cl-support` run (automatic or manual) also collects the SSD's internal NAND debug log, which the SSD vendor uses to root-cause SSD failures. Collection requires no user action or configuration.
 
 `cl-support` runs NAND log collection read-only and only after the existing SSD health collection finishes, so the two never access the NVMe controller at the same time. Collection does not change the SSD firmware, configuration, or data, and it leaves nothing on the switch afterward. `cl-support` bounds collection with a timeout and an output size limit, so a malfunctioning collection utility cannot exhaust system resources or fail the rest of the `cl-support` run.
 
 The log appears in the archive as `Support/nandlog_<ssd-serial>.bin`, named after the SSD serial number. A summary of the collection, including the SSD model, serial number, resulting file name, and any error, appears in `Support/nandlog.show`.
 
 {{%notice note%}}
-Cumulus Linux only collects the NAND debug log from a Virtium NVMe SSD. On a switch without an NVMe SSD, or with a non-Virtium NVMe SSD, `cl-support` skips NAND log collection and records the reason; the rest of the `cl-support` run continues normally. 
+Cumulus Linux only collects the NAND debug log from a Virtium or SMI NVMe SSD. On a switch without an NVMe SSD, or with another NVMe SSD, `cl-support` skips NAND log collection and records the reason; the rest of the `cl-support` run continues normally. 
 {{%/notice%}}
 
 ## Collect Image Layout and Install Data

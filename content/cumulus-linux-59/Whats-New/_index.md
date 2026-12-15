@@ -19,6 +19,10 @@ The Cumulus Linux 5.15.0 release includes updates to NVUE commands. These change
 
 Cumulus Linux 5.9.6 provides security updates and includes a fix for CVE-2026-98432.
 
+You can upgrade to Cumulus Linux 5.9.6 from:
+- 5.9.0, 5.9.1, 5.9.2, 5.9.3, and 5.9.4 (cold boot)
+- 5.9.5 (warm boot)
+
 ## What's New in Cumulus Linux 5.9.5
 
 Cumulus Linux 5.9.5 provides important security fixes and {{<link title="Cumulus Linux 5.9 Release Notes" text="bug fixes">}}.

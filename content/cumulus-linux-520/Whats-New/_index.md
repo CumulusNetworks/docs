@@ -37,6 +37,7 @@ Cumulus Linux 5.20.0 passes testing and validation as part of the Spectrum-X ref
   - {{<link url="Monitoring-Interfaces-and-Transceivers-with-NVUE/#amber-phy-health-management" text="PHY link recovery counters">}} 
   - {{<link url="NVUE-CLI/#routing-show-command-output-layout" text="Compact, grep-friendly text output for BGP, EVPN, RIB, and nexthop nv show commands">}}
 - Telemetry
+  - {{<link url="Open-Telemetry-Export/#open-telemetry-on-spectrum-1-switches" text="Open telemetry export and gNMI streaming on Spectrum-1 switches">}} (Beta)
   - {{<link url="New-and-Updated-Telemetry-Metrics" text="PHY link recovery metrics (OTEL and gNMI">}}
   - {{<link url="New-and-Updated-Telemetry-Metrics" text="PFC watchdog metrics (OTEL and gNMI)">}}
   - {{<link url="New-and-Updated-Telemetry-Metrics" text="Adaptive routing eligibility counter metrics (OTEL and gNMI)">}}

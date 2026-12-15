@@ -10,7 +10,7 @@ The following tables list the new, updated, and discontinued gNMI and OTEL metri
 
 ## New gNMI Metrics
 
-<!-- REVIEW: From the PFC watchdog and queue telemetry export functional spec (rev 0.1 draft). Path style and final YANG node names are still open in the spec (OI-3: existing QoS paths use interface[interface-id], the architecture spec says interface[name=...]); confirm before publishing. Delete this comment before publishing. -->
+<!-- REVIEW: From the PFC watchdog and queue telemetry export functional spec (rev 0.2, 2026-12-07). The spec still lists final YANG node names and the schema review as open (OI-2, OI-3); confirm before publishing. Delete this comment before publishing. -->
 
 {{< tabs "TabID15 ">}}
 {{< tab "CPO and Laser Source" >}}
@@ -74,14 +74,15 @@ The following paths are present on a switch with co-packaged optics (CPO) only. 
 {{< /tab >}}
 {{< tab "PFC Watchdog">}}
 
-The following paths are for PFC watchdog on physical interfaces. The `index` key is the traffic class.
+The following paths are for PFC watchdog on physical interfaces. Enable them with the `nv set system telemetry pfc-watchdog-stats export state enabled` command. In the paths, `<queue>` is `/qos/interfaces/interface[interface-id=<interface-id>]/output/queues/queue[name=<traffic-class>]`.
 
 | Path | Description |
 | ---- | ----------- |
-| `/qos/interfaces/interface[interface-id]/pfc-watchdog/state/state` | PFC watchdog state of the interface: `enabled` or `disabled`. Supports ON_CHANGE and TARGET_DEFINED subscriptions. |
-| `/qos/interfaces/interface[interface-id]/pfc-watchdog/traffic-classes/traffic-class[index]/state/status` | PFC watchdog status of the traffic class: `NO_CONFIG`, `INIT`, `OK`, or `DEADLOCK`. Supports ON_CHANGE and TARGET_DEFINED subscriptions. |
-| `/qos/interfaces/interface[interface-id]/pfc-watchdog/traffic-classes/traffic-class[index]/state/deadlock-count` | Number of times the traffic class entered the deadlock state. Supports SAMPLE and TARGET_DEFINED subscriptions. |
-| `/qos/interfaces/interface[interface-id]/pfc-watchdog/traffic-classes/traffic-class[index]/state/recovery-count` | Number of times the traffic class left the deadlock state. Supports SAMPLE and TARGET_DEFINED subscriptions. |
+| `/qos/interfaces/interface[interface-id=<interface-id>]/pfc-watchdog/state/enabled` | PFC watchdog state of the interface (boolean). Supports ON_CHANGE and TARGET_DEFINED subscriptions. |
+| `<queue>/pfc-watchdog/state/status` | PFC watchdog status of the traffic class: `NO_CONFIG`, `INIT`, `OK`, or `DEADLOCK`. Supports ON_CHANGE and TARGET_DEFINED subscriptions. |
+| `<queue>/pfc-watchdog/state/deadlock-count` | Number of times the traffic class entered the deadlock state. Supports SAMPLE and TARGET_DEFINED subscriptions. |
+| `<queue>/pfc-watchdog/state/last-detection-time` | Time of the last deadlock detection, in nanoseconds since the Unix epoch. The value is 0 if no deadlock occurred. Supports SAMPLE and TARGET_DEFINED subscriptions. |
+| `<queue>/pfc-watchdog/state/last-recovery-time` | Time that the traffic class last left the deadlock state, in nanoseconds since the Unix epoch. The value is 0 if the traffic class has not left the deadlock state. Supports SAMPLE and TARGET_DEFINED subscriptions. |
 
 {{< /tab >}}
 {{< tab "PHY Link Recovery">}}
@@ -113,6 +114,13 @@ The following paths are for adaptive routing eligibility counters on physical in
 For information about gNMI, refer to {{<link url="gNMI-Streaming" text="gNMI Streaming">}}.
 
 ## Updated gNMI Metrics
+
+The following gNMI paths report different values in Cumulus Linux 5.20. Refer to {{<link url="gNMI-Streaming/#interface-discard-counters" text="Interface Discard Counters">}}.
+
+| Path | Change |
+| ---- | ------ |
+| `/interfaces/interface[name]/state/counters/in-discards` | Reports the total of all ingress discard reasons, the same value as the NVUE `in-drops` field and the `HwIfInDiscards` counter. |
+| `/interfaces/interface[name]/state/counters/out-discards` | Reports the total of all egress discard reasons, the same value as the NVUE `out-drops` field and the `HwIfOutDiscards` counter. |
 
 
 ## New OTEL Metrics
@@ -152,10 +160,11 @@ The following metrics are for PFC watchdog on physical interfaces. Refer to {{<l
 
 | Name | Description |
 | ---- | ----------- |
-| `nvswitch_interface_pfc_watchdog_state_info` | PFC watchdog state of the interface: `enabled` or `disabled`. |
-| `nvswitch_interface_tc_pfc_watchdog_status_info` | PFC watchdog status of the traffic class: `NO_CONFIG`, `INIT`, `OK`, or `DEADLOCK`. |
+| `nvswitch_interface_pfc_watchdog_enabled` | PFC watchdog state of the interface: 1 (enabled) or 0 (disabled). |
+| `nvswitch_interface_tc_pfc_watchdog_status` | PFC watchdog status of the traffic class: 0 (`NO_CONFIG`), 1 (`INIT`), 2 (`OK`), or 3 (`DEADLOCK`). |
 | `nvswitch_interface_tc_pfc_watchdog_deadlock_count` | Number of times the traffic class entered the deadlock state. |
-| `nvswitch_interface_tc_pfc_watchdog_recovery_count` | Number of times the traffic class left the deadlock state. |
+| `nvswitch_interface_tc_pfc_watchdog_last_detection_timestamp` | Time of the last deadlock detection, in nanoseconds since the Unix epoch. |
+| `nvswitch_interface_tc_pfc_watchdog_last_recovery_timestamp` | Time that the traffic class last left the deadlock state, in nanoseconds since the Unix epoch. |
 
 {{< /tab >}}
 {{< tab "PHY Link Recovery">}}

@@ -7,7 +7,7 @@
 <th> Fixed </th>
 </tr>
 <tr>
-<td>4797691, 4815029</td>
+<td>4797691, 4815029, 4815030</td>
 <td>The message that the switch displays when you generate a cl-support file or as a post login banner contains an invalid Cumulus Support email address, which is no longer the formal channel for reporting support issues.</td>
 <td>5.0.0-5.9.4, 5.15.1</td>
 <td>5.9.5, 5.16.0-5.16.1, 5.16.5-5.19.0</td>
@@ -1022,7 +1022,7 @@ To work around this issue, if you run {{apt dist-upgrade}} and {{switchd}} no lo
 <th> Fixed </th>
 </tr>
 <tr>
-<td>4797691, 4815029</td>
+<td>4797691, 4815029, 4815030</td>
 <td>The message that the switch displays when you generate a cl-support file or as a post login banner contains an invalid Cumulus Support email address, which is no longer the formal channel for reporting support issues.</td>
 <td>5.0.0-5.9.4, 5.15.1</td>
 <td>5.9.5, 5.16.0-5.16.1, 5.16.5-5.19.0</td>

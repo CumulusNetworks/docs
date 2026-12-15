@@ -14,7 +14,7 @@ pdfhidden: True
 
 |  Issue ID 	|   Description	|   Affects	|   Fixed |
 |---	        |---	        |---	    |---	                |
-| 4797691, 4815029 | The message that the switch displays when you generate a cl-support file or as a post login banner contains an invalid Cumulus Support email address, which is no longer the formal channel for reporting support issues. | 5.0.0-5.9.4, 5.15.1 | 5.9.5, 5.16.0-5.16.1, 5.16.5-5.19.0|
+| 4797691, 4815029, 4815030 | The message that the switch displays when you generate a cl-support file or as a post login banner contains an invalid Cumulus Support email address, which is no longer the formal channel for reporting support issues. | 5.0.0-5.9.4, 5.15.1 | 5.9.5, 5.16.0-5.16.1, 5.16.5-5.19.0|
 | 4663076, 4717752, 4717753, 3963232 | When you add or remove routes in a virtual router with numerous configured routes, you might see incorrect routing of certain IP addresses. This can result in packets exiting through incorrect ports or being discarded. | 5.3.1-5.9.4 | 5.9.5-5.15.1, 5.16.0-5.16.1, 5.16.5-5.19.0|
 | 4647646, 4652641, 4652642 | If you configure policy-based routing (PBR) rules for more than 32 interfaces, only the rules assigned to the first 32 interfaces are installed in the kernel.  | 4.4.2-5.14.0 | 5.15.0-5.15.1, 5.16.0-5.16.1, 5.16.5-5.19.0|
 | 4621759, 4963277, 4986329 | When many BFD sessions are configured at scale, <code>ptmd</code> might crash when one of the BFD sessions flaps. | 5.3.1-5.14.0 | 5.15.0-5.15.1, 5.16.0-5.16.1, 5.16.5-5.19.0|
@@ -128,7 +128,7 @@ pdfhidden: True
 | 2823307 | Cumulus Linux does not support a bond with more than 64 ports.  Any configuration with more than 64 ports in a bond changes all ports to down when you apply the configuration.  | 5.0.0-5.15.1, 5.16.0-5.16.1, 5.16.5-5.19.0 | |
 | 2736108 | When you change the VRRP advertisement interval on the master, the <code>master advertisement interval</code> field in the <code>show vrrp</code> command output does not show the updated value. | 4.4.0-4.4.6, 5.0.0-5.15.1, 5.16.0-5.16.1, 5.16.5-5.19.0 | |
 | 2684925 | The NVUE <code>nv show vrf default router bgp peer</code> command produces a 404 not found error. | 4.4.0-4.4.6, 5.0.0-5.15.1, 5.16.0-5.16.1, 5.16.5-5.19.0 | |
-| 2671652 | In VXLAN routing environments, you might experience sub-optimal route convergence delays (longer than five seconds) when a prefix transitions to a new ECMP next-hop group. This condition might occur when a VTEP loses ECMP routes through all uplink peerings, then installs the routes through a different path, such as an MLAG peerlink. | 4.4.0-4.4.6, 5.5.0-5.15.1, 5.16.0-5.16.1, 5.16.5-5.19.0 | |
+| 2671652 | In VXLAN routing environments, you might experience sub-optimal route convergence delays (longer than five seconds) when a prefix transitions to a new ECMP next hop group. This condition might occur when a VTEP loses ECMP routes through all uplink peerings, then installs the routes through a different path, such as an MLAG peerlink. | 4.4.0-4.4.6, 5.5.0-5.15.1, 5.16.0-5.16.1, 5.16.5-5.19.0 | |
 | 2543915 | When you enable a service in the management VRF, <code>systemctl</code> issues a warning similar to the following:<pre>Warning: The unit file, source configuration file or drop-ins of ntp&#64;mgmt.service changed on disk. Run 'systemctl daemon-reload' to reload unit</pre>You can safely ignore this warning. | 4.0.0-5.9.5 | 5.10.0-5.15.1, 5.16.0-5.16.1, 5.16.5-5.19.0|
 
 ### Fixed Issues in 5.7.0

@@ -153,7 +153,7 @@ For information about Ansible and roles, refer to the {{<exlink url="https://doc
 
 CI/CD is the next logical step after successfully implementing your version of IaC and applying the concept of automatically producing builds of your network code for automated testing and verification.
 
-Cumulus Production Ready Automation uses GitLab for CI/CD. For information about GitLab CI, refer to the {{<exlink url="https://docs.gitlab.com/ee/ci/README.html" text="GitLab CI/CD documentation">}}.
+Cumulus Production Ready Automation uses GitLab for CI/CD. For information about GitLab CI, refer to the {{<exlink url="https://docs.gitlab.com/ci/" text="GitLab CI/CD documentation">}}.
 
 {{%notice note%}}
 

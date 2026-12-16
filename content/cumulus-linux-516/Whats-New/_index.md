@@ -15,7 +15,7 @@ For a list of approved product releases, refer to the {{<exlink url="https://doc
 
 ## What’s New in Cumulus Linux 5.16.9
 
-Cumulus Linux 5.16.9 provides bug fixes and security updates, and includes a fix for CVE-2026-98432.
+Cumulus Linux 5.16.9 provides security updates and includes a fix for CVE-2026-98432.
 
 You can upgrade to 5.16.9 from the following versions using optimized image upgrade, package upgrade, and ONIE image install with the `-t` option to migrate your configuration:
 - 5.16.0, 5.16.1, 5.16.3, 5.16.5, 5.16.6, 5.16.7, 5.16.8

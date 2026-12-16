@@ -976,12 +976,12 @@ To show adaptive routing configuration for an interface, run the `nv show interf
 
 ### Adaptive Routing Eligibility Counters
 
-<!-- REVIEW: Drafted from the VT test plan "CL5.20 VT Testplan | 4904179 | Spectrum-X | New metrics to determine proportion of received packets eligible for adaptive routing per interface/TC" (FR 4904179), not from the functional specification. The test plan cites "AR eligibility counters functional specification, rev 0.21 draft, 23 Nov 2026" (Dev Jon Harrison, Arch Reda Haddad), which I could not retrieve; please send it. The test plan says the command names are the FS proposal and "move with YANG", so every command, gNMI path, and metric name here is unverified. The test plan gives no quality label (Beta or GA); confirm. It also shows no sample output for the show commands, so I wrote none. Delete this comment before publishing. -->
+<!-- REVIEW: First drafted from the VT test plan for FR 4904179, then checked on 16 Dec against the "AR Eligibility Counters Functional Specification" (rev 0.2 draft, Jon Harrison). The command, gNMI path, and metric names match the spec, which still calls them proposals pending YANG working group review, so treat them as unverified. The spec states no quality level (Beta or GA); confirm. The spec leaves two items open: whether the feature is enabled by default (it is off by default now, and the default might change after a performance measurement), and the forwarding and latency impact, which is not measured yet. The sample show output below is adapted from the spec examples; capture real output on a switch. The spec contradicts itself on the OTEL export setting: its telemetry section says "nv set system telemetry ai-ethernet-stats export state enabled", while its architecture section and the resolution of its OTEL open issue say "adaptive-routing-stats export" under a new category. I used ai-ethernet-stats, which matches the Open Telemetry Export page; confirm. The spec does not mention multi-ASIC switches; the multi-ASIC note below comes from the test plan. Delete this comment before publishing. -->
 
 Adaptive routing eligibility counters show the proportion of received RoCEv2 packets that the adaptive routing classifier marks as eligible for adaptive routing, for each interface and switch priority. Use the counters to find NICs that do not mark packets on a switch where adaptive routing is on globally.
 
 The counters count received RoCEv2 packets (UDP destination port 4791) and split the count by the adaptive routing classifier mark:
-- Eligible packets are packets that the classifier marks for adaptive routing.
+- Eligible packets are packets that the classifier marks for adaptive routing. This includes packets that the classifier marks by the BTH.AR bit and, if you use {{<link url="#adaptive-routing-classification-by-dscp" text="DSCP classification">}}, packets that the classifier marks by DSCP value.
 - Ineligible packets are RoCEv2 packets that the classifier does not mark.
 
 Counting does not change forwarding. A rising counter does not show that the switch sprayed the packet. Enabling the counters on an interface does not enable adaptive routing on that interface. You must enable adaptive routing globally before you enable the counters.
@@ -1010,6 +1010,23 @@ When you change an option or disable and enable the counters on an interface, th
 
 To show the counters, run the `nv show router adaptive-routing eligibility-counters` command for the switch, or the `nv show interface <interface-id> router adaptive-routing eligibility-counters` command for an interface. The output includes the status of the counters (`active`, `resource-exhausted`, or `install-failed`), the time of the last clear, the count for each switch priority, and, when you count both marking states, the eligible percent. The switch show output also lists the interfaces where you enable the counters and the totals for the active interfaces.
 
+The following example shows the counters for swp2 when you count both marking states:
+
+<!-- REVIEW: This output is adapted from the functional specification example (hostname, prompt, and values); the spec marks the format as an example. Capture real output on a switch. Delete this comment before publishing. -->
+
+```
+cumulus@leaf01:mgmt:~$ nv show interface swp2 router adaptive-routing eligibility-counters
+                 operational           applied
+---------------  --------------------  -------
+state            enabled
+status           active
+last-clear-time  2026-11-04T10:15:00Z
+
+Switch priority  Eligible packets  Ineligible packets  Eligible %
+---------------  ----------------  ------------------  ----------
+3                921486999         2104443             99.8
+```
+
 To reset the displayed counts, run the `nv action clear router adaptive-routing eligibility-counters` command for the switch, or the `nv action clear interface <interface-id> router adaptive-routing eligibility-counters` command for an interface. The clear action affects the NVUE show output only; gNMI and OTEL continue to report the raw hardware counters.
 
 The switch exports the counters with OTEL and gNMI when you enable telemetry export with the `nv set system telemetry ai-ethernet-stats export state enabled` command. Refer to {{<link url="New-and-Updated-Telemetry-Metrics" text="New and Updated Telemetry Metrics">}}.
@@ -1021,7 +1038,11 @@ The switch exports the counters with OTEL and gNMI when you enable telemetry exp
 - Outer and inner header matches share one counter, and IPv4 and IPv6 packets share one counter. The output has no separate series for each header or address family.
 - Counters are for each switch. On a multi-ASIC switch, each ASIC has its own counters; there is no total for the whole system.
 - If the switch cannot install the counters, because ACL resources are exhausted, the interface status shows `resource-exhausted` or `install-failed`, and the switch does not report a count of 0.
-- Warm boot (ISSU) preserves the counters and the NVUE baseline from the clear action. A `switchd` restart or reboot recreates the counters and the counts start at 0.
+- Warm boot (ISSU) preserves the counters and the NVUE baseline from the clear action. A `switchd` restart or reboot recreates the counters and the counts start at 0. Telemetry can show a gap while `switchd` restarts; the first value after the gap includes the packets received during the upgrade.
+- The counters are for debugging and initial network setup. NVIDIA recommends that you enable them on demand and disable them when you finish, not permanently. Each enabled interface uses ACL and flow counter resources that user ACLs also use, and the counters add an ingress ACL lookup on the interface. Each interface uses one ACL rule for each combination of counted switch priority, marking state, and header, from 1 rule with the default options up to 8 rules. Enabling or disabling the counters on one interface does not reset the counts on other interfaces.
+- The totals in the switch show output include only interfaces where you enable the counters and the status is `active`. The totals cover the whole switch only if you enable the counters on every host-facing interface.
+- The counters do not count traffic that the switch cannot identify as RoCEv2, such as PSP encrypted traffic. To count packets for a specific DSCP value, use a user ACL.
+- With the default options, the telemetry output has no series for eligible packets because the counters count ineligible packets only.
 - The eligibility counters use an ingress ACL. The switch evaluates this ACL before user ACLs, so a user ACL that later drops a packet does not stop the count.
 {{%/notice%}}
 

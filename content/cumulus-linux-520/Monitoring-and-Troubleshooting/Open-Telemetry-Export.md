@@ -1260,7 +1260,7 @@ The switch collects and exports statistics for IPv4, IPv6, layer 2, and layer 4 
 
 The switch collects and exports the adaptive routing, SRv6, and packet trimming statistics when you configure the `nv set system telemetry ai-ethernet-stats export state enabled` command.
 
-<!-- REVIEW: The two adaptive routing eligibility metrics at the end of the table come from the VT test plan for FR 4904179 (FS rev 0.21 draft, not retrieved); names are the FS proposal and can change with YANG. The test plan names both "adaptive-routing-stats export" and "ai-ethernet-stats export" as the gate; I kept ai-ethernet-stats, which this section uses. The series are omitted, not exported as 0, when the switch cannot read the counter. Delete this comment before publishing. -->
+<!-- REVIEW: The two adaptive routing eligibility metrics at the end of the table come from the VT test plan for FR 4904179 (FS rev 0.2 draft, now retrieved; the FS contradicts itself on the gate, see the report); names are the FS proposal and can change with YANG. The test plan names both "adaptive-routing-stats export" and "ai-ethernet-stats export" as the gate; I kept ai-ethernet-stats, which this section uses. The series are omitted, not exported as 0, when the switch cannot read the counter. Delete this comment before publishing. -->
 
 | Metric | Description |
 | ---------- | ------- |

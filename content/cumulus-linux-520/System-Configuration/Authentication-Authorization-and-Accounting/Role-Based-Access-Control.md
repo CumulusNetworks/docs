@@ -17,7 +17,7 @@ Custom role-based access control consists of the following elements:
 {{%notice note%}}
 - You can assign a maximum of 64 classes to a role.
 - You can configure a maximum of 128 command paths for a class, or a maximum of 128 OS commands for a class.
-- When you configure a command path, you allow or deny a specific schema path and its children. For example the command path `/qos/` allows or denies access to QoS commands, whereas the command path `/qos/egress-scheduler` allows or denies access to QoS egress scheduler commands.
+- When you configure a command path, you allow or deny a specific schema path and its children. For example the command path `/qos/` allows or denies access to QoS commands, whereas the command path `/qos/egress-scheduler` allows or denies access to QoS egress scheduler commands. Each segment of a command path is a regular expression; refer to {{<link url="#how-nvue-matches-command-paths" text="How NVUE Matches Command Paths">}}.
 - A role assigned to a local user can reference both `command-path` and `os-command` classes. A role mapped from a RADIUS privilege level (see {{<link url="RADIUS-AAA/#radius-privilege-level-to-role-mapping" text="RADIUS Privilege-Level-to-Role Mapping">}}) can reference the built-in `sudo`, `nvapply`, and `nvshow` classes and custom `os-command` classes, but cannot reference any other custom `command-path` class.
 {{%/notice%}}
 
@@ -67,6 +67,33 @@ The following table shows the permissions for a user assigned the role `role1`. 
 | All unspecified children of `/system/` inherit parent permissions | R | | |
 | `/vrf/` | RW | X | The permissions specified |
 | All unspecified children of `/vrf/` inherit parent permissions| RW | X | |
+
+## How NVUE Matches Command Paths
+
+<!-- REVIEW: Drafted from the email "CL 5.20 user guide: RBAC command-path matching (RM 5499272)" (NVUE RBAC FS rev 1.2). The email asks for the text after the "When you configure a command path" paragraph, which is a bullet in the note box at the top of the page. I placed the text in new H2 sections after the role1 example instead, so the example stays together. The email says swp* matches only swp; as a regular expression, swp* also matches sw and swpp, so the table lists those. Confirm with the NVUE team. The email gives no What's New or upgrade note; a user that wrote glob patterns before 5.20 might see different results after upgrade. Confirm whether a release consideration is needed. Delete this comment before publishing. -->
+
+Each segment of a command path (the part between two `/`) is a regular expression that must match the whole segment of the command or API path.
+
+- A segment that is only `*` matches any one segment. For example, `/interface/*/acl/` matches the ACL settings of every interface.
+- Glob patterns do not work. `swp*` does not match `swp1`. To match every name that starts with `swp`, use `swp.*`.
+- Use ranges to select a set of names. For example, `swp[1-4]` matches swp1 through swp4.
+- `nv config apply` fails if a segment is not a valid regular expression, for example `swp[1-4` (missing `]`).
+
+| Command Path | Matches | Does Not Match |
+| ------------ | ------- | -------------- |
+| `/interface/swp.*/` | swp1, swp10, swp1s0 | eth0 |
+| `/interface/swp[1-4]/` | swp1 to swp4 | swp5, swp10 |
+| `/interface/swp*/` | sw, swp, swpp | swp1 |
+
+## When More Than One Command Path Matches
+
+A role can contain several classes, so more than one command path can match the same command. NVUE decides as follows:
+
+1. A command path you configure takes precedence over permissions inherited from its parent.
+2. The command path that matches the longest part of the path takes precedence. For example, a deny for `/interface/swp1/acl/` applies to `nv set interface swp1 acl ...` even if another class allows `/interface/*/`.
+3. If the matching command paths are equally specific, the deny takes precedence.
+
+If no command path matches, NVUE denies the request.
 
 ## Assign a Custom Role to a User Account
 

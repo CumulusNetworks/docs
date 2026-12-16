@@ -7,9 +7,34 @@
 <th> Fixed </th>
 </tr>
 <tr>
+<td>5499769, 5499770</td>
+<td>Commands in NVUE {{nv show router nexthop rib --view=brief}} and vtysh {{show nexthop-group rib brief json}} have a memory leak in zebra. Over a period of time of continuously executing these commands, zebra may see a slow memory growth. Eventually, the leak could result in memory bloat and possible OOM kills on the device. 
+To work around this issue, run the {{nv show router nexthop rib}} without the {{--view=brief}} option.</td>
+<td>5.16.4-5.16.8, 5.18.0-5.19.1</td>
+<td></td>
+</tr>
+<tr>
+<td>5499127</td>
+<td>When a command that queries the switch SDK, such as {{l1-show}}, is terminated while one of its requests is pending, the {{sx_sdk}} process can fail to release the memory of that request.</td>
+<td>5.19.0-5.19.1</td>
+<td></td>
+</tr>
+<tr>
+<td>5496209</td>
+<td>When a running script or automation tool builds a configuration with several {{nv config patch}} commands, a patch might report success but be missing from the pending configuration. A subsequent {{nv config diff }} shows the missing settings as removed, and {{nv config apply}} then removes them from the switch. This can occur when another root nv show command, such as the periodic system health check, runs at the same time as the patch. To work around this issue, set the {{NVUE_REVISION_ID_FILE}} environment variable to a private file path (for example, {{/run/&lt;tool-name&gt;/rev_id}}) for every NVUE command that the automation runs. Other root NVUE commands then do not read its pending configuration.</td>
+<td>5.18.1-5.19.1</td>
+<td></td>
+</tr>
+<tr>
 <td>5496040</td>
 <td>On Spectrum-4 switches, when you remove a local SRv6 SID while ECMP groups are being replaced continuously and hardware resources are exhausted, the removal can fail in hardware. {{switchd}} logs {{Delete failed for srv6 id}}, and the SID can then not be removed or added again. To work around this issue, restart {{switchd}} with {{sudo systemctl restart switchd.service}}. Do not disable and re-enable SRv6 to recover; SRv6 then fails to initialize.</td>
 <td>5.19.0-5.19.1</td>
+<td></td>
+</tr>
+<tr>
+<td>5493704, 5504357</td>
+<td>The switch might reboot unexpectedly after a kernel crash, with no command or configuration change before it. The kernel log shows an error similar to {{BUG: unable to handle page fault}} and the switch saves a crash dump in {{/var/crash}} before it comes back up on its own.</td>
+<td>5.18.2-5.19.1</td>
 <td></td>
 </tr>
 <tr>
@@ -24,6 +49,12 @@ Workaround - After the port is authorized again and advertises the new prefix, r
 <td>5477974</td>
 <td>When a VM migrates from one remote Ethernet Segment (ES) to another, FRR (zebra) updates the existing VXLAN self FDB entry on the border leaf in place with bridge fdb replace. Only the next hop group ID (NHID) of the entry changes. The Linux kernel announces the update over netlink, but libnl updates its cache silently: its neighbor comparison function omits the NHID, so libnl suppresses the change event and never calls back to switchd. As a result, switchd learns of the change only through its periodic next hop sync, which runs every 30 seconds, reads the next hop cache from the kernel, and programs any missing entries into hardware.</td>
 <td>5.11.4-5.19.1</td>
+<td></td>
+</tr>
+<tr>
+<td>5474686, 5475445</td>
+<td>On Spectrum-4 and later switches, when the next hops of large ECMP groups use up the hardware flow counters, for example while routes change continuously, a local SRv6 SID that is added or re-added at that time is not installed in hardware, and {{switchd}} logs {{Failed to bind counter for SID}}. {{switchd}} tries to install the SID again only when another SRv6 or next-hop change occurs.</td>
+<td>5.16.3-5.19.1</td>
 <td></td>
 </tr>
 <tr>
@@ -46,6 +77,12 @@ Workaround - After the port is authorized again and advertises the new prefix, r
 <td></td>
 </tr>
 <tr>
+<td>5469344</td>
+<td>When a single configuration apply removes ports from a VLAN-aware bridge and creates VLAN sub-interfaces on the same ports for VLANs that the bridge carries, the switch does not program some of the new sub-interfaces in hardware. An affected sub-interface is up and transmits, but does not receive traffic. To work around this issue, make the change in two applies. First remove the ports and the bridge. After {{/var/log/switchd.log}} shows {{Bridge Summary : 0 Added, 0 Updated, 1 Deleted}}, create the sub-interfaces. To recover an affected sub-interface, run {{ifdown}} and then {{ifup}} on the sub-interface.</td>
+<td>5.15.1-5.19.1</td>
+<td></td>
+</tr>
+<tr>
 <td>5467820</td>
 <td>When the cache contains an unexpected JSON structure, a crash in {{mlxfwmanager-cached}} occurs.</td>
 <td>5.19.0-5.19.1</td>
@@ -58,8 +95,20 @@ Workaround - After the port is authorized again and advertises the new prefix, r
 <td></td>
 </tr>
 <tr>
+<td>5459774</td>
+<td>After restarting the gNMI service while multiple clients are subscribed to the same interface-counter path, the switch sometimes fails to fully clean up an old subscription and continues collecting interface statistics for a non-existent client session.</td>
+<td>5.19.0-5.19.1</td>
+<td></td>
+</tr>
+<tr>
 <td>5459741</td>
 <td>After a Port Security violation, an access port remains in the protodown state even after you disable port security, preventing traffic from resuming.</td>
+<td>5.19.0-5.19.1</td>
+<td></td>
+</tr>
+<tr>
+<td>5459357</td>
+<td>The Cumulus Linux Transceiver Control Service ({{tcvrcntl}}) fails to restart when {{switchd}} is stopped and restarted.</td>
 <td>5.19.0-5.19.1</td>
 <td></td>
 </tr>
@@ -106,7 +155,7 @@ Workaround - After the port is authorized again and advertises the new prefix, r
 <td></td>
 </tr>
 <tr>
-<td>5432451, 5499769, 5499770</td>
+<td>5432451</td>
 <td>When you run the NVUE {{nv show router nexthop rib --view=brief}} command or the vtysh {{show nexthop-group rib brief json}} command, zebra memory grows each time the command runs for every next hop group that has more than one next hop. Frequent polling with these commands uses more and more memory until FRR restarts. To work around this issue, run the {{nv show router nexthop rib}} command without {{--view=brief}}.</td>
 <td>5.16.4-5.19.1</td>
 <td></td>
@@ -148,6 +197,18 @@ Workaround - After the port is authorized again and advertises the new prefix, r
 <td></td>
 </tr>
 <tr>
+<td>5399848</td>
+<td>The interface statistics exporter (prometheus-sdk-stats) can crash and restart when you disable SRv6 shortly after enabling it, before the switch finishes setting up SRv6 counters.</td>
+<td>5.19.0-5.19.1</td>
+<td></td>
+</tr>
+<tr>
+<td>5399005</td>
+<td>When a leaf advertises a BGP aggregate route that is configured with as-set and you enable graceful fabric maintenance on that leaf, the other leaves ignore the unreachability marking (UPA) on the aggregate route. They do not mark the aggregate route as unreachable and do not notify their hosts over LLDP, so the hosts are not told to stop using the plane that is in maintenance for that address range. To work around this issue, do not configure as-set on the aggregate routes with {{nv set vrf &lt;vrf-id&gt; router bgp address-family ipv4-unicast aggregate-route &lt;prefix&gt; as-set disabled}} command. Aggregate routes without as-set are not affected.</td>
+<td>5.19.0-5.19.1</td>
+<td></td>
+</tr>
+<tr>
 <td>5398953</td>
 <td>A leftover read-only mount of the standby system partition causes optimized image upgrade to fail.</td>
 <td>5.19.1</td>
@@ -166,9 +227,33 @@ Workaround - After the port is authorized again and advertises the new prefix, r
 <td></td>
 </tr>
 <tr>
+<td>5388282, 5488482</td>
+<td>The gNMI counters {{/interfaces/interface[name]/state/counters/in-discards}} and {{/interfaces/interface[name]/state/counters/out-discards}} report only part of the discards that the switch records. On ports that are discarding packets, gNMI {{in-discards}} and {{out-discards}} stay at 0. The ethtool counter {{HwIfInDiscards}}, and the NVUE {{in-drops}} and {{out-drops}} counters show non-zero values for the same traffic. </td>
+<td>5.19.0-5.19.1</td>
+<td></td>
+</tr>
+<tr>
+<td>5388111</td>
+<td>When a gNMI subscribe path includes an incorrect key value pair in the yang path, the switch generates an internal error code instead of an invalid argument.</td>
+<td>5.19.0-5.19.1</td>
+<td></td>
+</tr>
+<tr>
+<td>5387778</td>
+<td>With BFD hardware offload, when a BFD session on the switch goes down because of a detection timeout while the peer is still up, the peer does not detect the failure right away. The switch keeps sending BFD Down packets that the peer ignores, so the peer brings the session down only when its own detection time expires. If BGP uses BFD on that session, BGP might re-establish in the meantime and then reset a second time. To work around this issue, run BFD in the control plane instead of hardware offload with {{nv set router bfd offload-mode control-plane}} command. Control-plane BFD is not affected.</td>
+<td>5.19.0-5.19.1</td>
+<td></td>
+</tr>
+<tr>
 <td>5385174</td>
 <td>Zebra leaks the layer 2 VNI entry of a deleted VXLAN interface when EVPN is disabled.</td>
 <td>5.19.0-5.19.1</td>
+<td></td>
+</tr>
+<tr>
+<td>5384801</td>
+<td>When a bond moves from LACP bypass mode to LACP mode, {{switchd}} receives a bond link-down notification. As part of that process, {{switchd}} deletes the ECN profile configuration of the bond, then tries to read the ECN configuration of a member interface and reapply it to the bond. In this case the bond has no member interfaces yet, so there is no configuration to read and the reapply fails. When a member interface is later added to the bond, the switch deletes the RED/ECN profile of the member interface instead of associating it with the bond interface.</td>
+<td>5.18.1-5.19.1</td>
 <td></td>
 </tr>
 <tr>
@@ -200,6 +285,24 @@ In an EVPN multihoming configuration, a remote MAC address remains programmed in
 <td>5372506</td>
 <td>On a multi-lane CPO port, the {{l1-show}} command only shows the first TX and RX power reading instead of showing one reading for each lane.</td>
 <td>5.18.0-5.19.1</td>
+<td></td>
+</tr>
+<tr>
+<td>5371573</td>
+<td>When you subscribe to both a valid and invalid yang path, the request is accepted but no metrics are produced.</td>
+<td>5.19.0-5.19.1</td>
+<td></td>
+</tr>
+<tr>
+<td>5369383</td>
+<td>The telemetry for 802.1X IPv6 profiles reports an incorrect IPv6 prefix on almost every interface. Instead of showing each interface’s own prefix, all 255 metric entries show the same prefix value copied from the last interface in the CLI output.</td>
+<td>5.19.0-5.19.1</td>
+<td></td>
+</tr>
+<tr>
+<td>5365503</td>
+<td>A {{switchd}} crash interrupts warm boot and can cause the system to fall back to a cold reboot, resulting in service disruption.</td>
+<td>5.19.0-5.19.1</td>
 <td></td>
 </tr>
 <tr>
@@ -264,12 +367,6 @@ cumulus@switch:~$ nv config apply</td>
 <td>5351119</td>
 <td>The switch reports inconsistent and misleading ELS temperature alarm information across different interfaces. NVUE does not show ELS alarm threshold, status, or severity, but gNMI and OTLP still export those fields. The exported telemetry marks ELS modules with a WARNING alarm even though their temperatures are normal.</td>
 <td>5.18.0-5.19.1</td>
-<td></td>
-</tr>
-<tr>
-<td>5344939</td>
-<td>At high scale, if you set the BFD offload interval to 10 or 20 milliseconds, and set the multiplier to 3 or 5, you see BFD timeouts in BFD hardware offload. To work around this issue, set the interval to at least 50 milliseconds and the multiplier to at least 3.</td>
-<td>5.19.0-5.19.1</td>
 <td></td>
 </tr>
 <tr>
@@ -1194,6 +1291,11 @@ cumulus@switch:~$ sudo ethtool -s swp1 speed 100000 autoneg off lanes 2
 <th> Affects </th>
 </tr>
 <tr>
+<td>5484761</td>
+<td>Changing the PFC profile on a single interface causes the switch to delete and recreate the packet buffers on every port, instead of only the affected port. The rebuild takes several seconds and interrupts traffic across the switch.</td>
+<td>5.19.0</td>
+</tr>
+<tr>
 <td>5432384</td>
 <td>The following commands have a memory leak in zebra:
 {{show ip route [vrf NAME] [table N] [filter] brief json}}
@@ -1209,6 +1311,24 @@ cumulus@switch:~$ sudo ethtool -s swp1 speed 100000 autoneg off lanes 2
 <th> Description </th>
 <th> Affects </th>
 <th> Fixed </th>
+</tr>
+<tr>
+<td>5499771, 5499772</td>
+<td>The following commands have a memory leak in zebra:
+{{show ip route [vrf NAME] [table N] [filter] brief json}}
+{{show ip fib [vrf NAME] [table N] [filter] brief json}}
+{{show ipv6 route [vrf NAME] [table N] [filter] brief json}}
+{{show ipv6 fib [vrf NAME] [table N] [filter] brief json}}
+Over a period of time of continuously executing the show commands, zebra may see a slow memory growth. Eventually, the leak could result in memory bloat and possible OOM kills on the device. </td>
+<td>5.16.4-5.16.8, 5.18.0-5.19.0</td>
+<td>5.19.1</td>
+</tr>
+<tr>
+<td>5499769, 5499770</td>
+<td>Commands in NVUE {{nv show router nexthop rib --view=brief}} and vtysh {{show nexthop-group rib brief json}} have a memory leak in zebra. Over a period of time of continuously executing these commands, zebra may see a slow memory growth. Eventually, the leak could result in memory bloat and possible OOM kills on the device. 
+To work around this issue, run the {{nv show router nexthop rib}} without the {{--view=brief}} option.</td>
+<td>5.16.4-5.16.8, 5.18.0-5.19.1</td>
+<td></td>
 </tr>
 <tr>
 <td>5499127</td>
@@ -1298,6 +1418,12 @@ Workaround - After the port is authorized again and advertises the new prefix, r
 <td></td>
 </tr>
 <tr>
+<td>5459774</td>
+<td>After restarting the gNMI service while multiple clients are subscribed to the same interface-counter path, the switch sometimes fails to fully clean up an old subscription and continues collecting interface statistics for a non-existent client session.</td>
+<td>5.19.0-5.19.1</td>
+<td></td>
+</tr>
+<tr>
 <td>5459741</td>
 <td>After a Port Security violation, an access port remains in the protodown state even after you disable port security, preventing traffic from resuming.</td>
 <td>5.19.0-5.19.1</td>
@@ -1358,13 +1484,13 @@ Workaround - After the port is authorized again and advertises the new prefix, r
 <td></td>
 </tr>
 <tr>
-<td>5432451, 5499769, 5499770</td>
+<td>5432451</td>
 <td>When you run the NVUE {{nv show router nexthop rib --view=brief}} command or the vtysh {{show nexthop-group rib brief json}} command, zebra memory grows each time the command runs for every next hop group that has more than one next hop. Frequent polling with these commands uses more and more memory until FRR restarts. To work around this issue, run the {{nv show router nexthop rib}} command without {{--view=brief}}.</td>
 <td>5.16.4-5.19.1</td>
 <td></td>
 </tr>
 <tr>
-<td>5432384, 5499771, 5499772</td>
+<td>5432384</td>
 <td>The following commands have a memory leak in zebra:
 {{show ip route [vrf NAME] [table N] [filter] brief json}}
 {{show ip fib [vrf NAME] [table N] [filter] brief json}}
@@ -1436,6 +1562,12 @@ Workaround - After the port is authorized again and advertises the new prefix, r
 <tr>
 <td>5395928</td>
 <td>When you enable DHCPv6 snooping, the {{dhcpsnoop}} service might read beyond the end of a received DHCPv6 packet while parsing the DHCPv6 options.</td>
+<td>5.19.0-5.19.1</td>
+<td></td>
+</tr>
+<tr>
+<td>5388282, 5488482</td>
+<td>The gNMI counters {{/interfaces/interface[name]/state/counters/in-discards}} and {{/interfaces/interface[name]/state/counters/out-discards}} report only part of the discards that the switch records. On ports that are discarding packets, gNMI {{in-discards}} and {{out-discards}} stay at 0. The ethtool counter {{HwIfInDiscards}}, and the NVUE {{in-drops}} and {{out-drops}} counters show non-zero values for the same traffic. </td>
 <td>5.19.0-5.19.1</td>
 <td></td>
 </tr>

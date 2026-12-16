@@ -166,6 +166,211 @@ The following example shows detailed information about the CA certificate `tls-c
 cumulus@switch:~$ nv show system security ca-certificate tls-cert-1 dump
 ```
 
+To show the public key type of each entity certificate, run the `nv show system security certificate` command. The `key-type` field shows `rsa`, `ecdsa-p256`, `ecdsa-p384`, `ecdsa-p521`, `ed25519`, `mldsa44`, `mldsa65`, `mldsa87`, or `other`.
+
+### TLS Profiles
+
+A TLS profile defines the TLS versions, cipher suites, key exchange groups, and signature algorithms that the switch negotiates with NVUE REST API clients. Use a TLS profile to require post-quantum cryptography (PQC) key exchange with ML-KEM, to require ML-DSA authentication, or to restrict the algorithms to a policy such as CNSA 2.0.
+
+An attacker can record encrypted REST API traffic today and decrypt it later with a quantum computer. The REST API carries switch configuration and credentials, so PQC key exchange protects that traffic. Until you select a TLS profile, the REST API keeps the TLS settings of earlier releases.
+
+During the TLS handshake, the client offers the parameters it supports and the switch selects from the parameters that the profile allows. A profile that allows only post-quantum algorithms prevents clients that do not support them from connecting.
+
+{{%notice note%}}
+- PQC key exchange and ML-DSA authentication work only with TLS 1.3. A TLS 1.2 connection always uses classical algorithms.
+- A TLS profile applies to both TLS and mTLS connections.
+- Other applications on the switch, such as gNMI, syslog, and TACACS+, do not use TLS profiles and keep their current TLS settings.
+{{%/notice%}}
+
+#### Built-in Profiles
+
+Cumulus Linux provides the following built-in profiles. You cannot modify or delete them.
+
+| Profile | Accepts | TLS Versions | Key Exchange Groups | Signature Algorithms | Self-signed Certificate |
+| ------- | ------- | ------------ | ------------------- | -------------------- | ----------------------- |
+| `hybrid` | Any client that can verify the REST API certificate. The switch prefers PQC hybrid key exchange and falls back to classical key exchange. | 1.2 and 1.3 | In order of preference: `X25519MLKEM768`, `SecP256r1MLKEM768`, `SecP384r1MLKEM1024`, `MLKEM768`, `MLKEM1024`, then three classical groups. | Not set (OpenSSL default) | RSA |
+| `pure-pqc` | Pure post-quantum clients only. | 1.3 | `MLKEM1024`, `MLKEM768` | `mldsa87`, `mldsa65`, `mldsa44` | ML-DSA-87 |
+| `cnsa2.0` | CNSA 2.0 clients: pure ML-KEM-1024, ML-DSA-87, and AES-256-GCM. | 1.3 | `MLKEM1024` | `mldsa87` | ML-DSA-87 |
+
+The `pure-pqc` and `cnsa2.0` profiles never change. A release can update the `hybrid` profile and documents the change in the release notes.
+
+<!-- REVIEW: the spec lists the three classical groups of the hybrid profile only as "3 classical" and the order of the two pure ML-KEM groups only by count. Confirm the exact order with nv show system security tls profile hybrid on a candidate build. Delete this comment before publishing. -->
+
+#### Select a Profile for the REST API
+
+To select a TLS profile for the REST API, run the `nv set system api tls-profile <profile-id>` command. The profile can be a built-in profile or a user-defined profile.
+
+The following example selects the `pure-pqc` profile:
+
+```
+cumulus@switch:~$ nv set system api tls-profile pure-pqc
+cumulus@switch:~$ nv config apply
+```
+
+{{%notice warning%}}
+If you select the `pure-pqc` or `cnsa2.0` profile, `nv config apply` shows a warning and asks you to confirm. TLS 1.2 clients, classical-only clients, and clients that do not offer a pure ML-KEM group can no longer connect to the REST API. These clients include browsers and the default cURL, Python, and Go clients. Make sure that your REST API clients support the profile before you apply the change.
+{{%/notice%}}
+
+To return the REST API to the TLS settings of earlier releases, unset the profile:
+
+```
+cumulus@switch:~$ nv unset system api tls-profile
+cumulus@switch:~$ nv config apply
+```
+
+When you select, change, or unset a profile, the switch reloads the REST API web server gracefully. Requests in progress complete, new connections use the new settings, and `nvued` does not restart.
+
+#### Create a User-defined Profile
+
+To create a profile, run the `nv set system security tls profile <profile-id>` command, then set the fields you want. You can create, modify, and delete user-defined profiles.
+
+The profile name:
+- Starts with a letter and contains only letters, numbers, underscores, and hyphens. The name is 1 to 64 characters.
+- Cannot equal or start with `hybrid`, `pure-pqc`, or `cnsa`, in any letter case.
+
+You can set the following fields:
+
+| Field | Description |
+| ----- | ----------- |
+| `description` | A description of the profile, up to 255 characters. |
+| `version min` | The earliest TLS version to allow: `tls1.2` or `tls1.3`. If you do not set a value, the profile uses `tls1.2`. |
+| `version max` | The latest TLS version to allow: `tls1.2` or `tls1.3`. If you do not set a value, the profile uses the newest TLS version that Cumulus Linux supports, which is `tls1.3`. A later release can enable a newer TLS version for a profile that does not set this field. |
+| `cipher-suites` | The cipher suites, in order of preference. |
+| `supported-groups` | The key exchange groups, in order of preference. |
+| `signature-algorithms` | The signature algorithms, in order of preference. |
+
+You enter each list in order of preference, with at least one value and no repeated values. Setting a list replaces the whole list. If you unset a list, the profile uses the setting of earlier releases for that list: the TLS 1.2 cipher list and the OpenSSL default TLS 1.3 cipher suites for `cipher-suites`, and the OpenSSL default groups and signature algorithms for `supported-groups` and `signature-algorithms`.
+
+{{%notice note%}}
+- The default TLS 1.2 cipher list of earlier releases includes suites that the `hybrid` profile does not offer, such as static RSA key exchange and CBC suites. To use only the TLS 1.2 suites of the `hybrid` profile, set `cipher-suites`.
+- You cannot delete a profile while the REST API uses it.
+- If you modify a profile that the REST API uses, `nv config apply` lists the applications that apply the new settings.
+{{%/notice%}}
+
+The following example creates a profile that allows TLS 1.3 only with hybrid ML-KEM key exchange groups, and selects it for the REST API:
+
+```
+cumulus@switch:~$ nv set system security tls profile corp-pq description "REST API, TLS 1.3, hybrid ML-KEM groups"
+cumulus@switch:~$ nv set system security tls profile corp-pq version min tls1.3
+cumulus@switch:~$ nv set system security tls profile corp-pq supported-groups X25519MLKEM768 SecP384r1MLKEM1024
+cumulus@switch:~$ nv set system api tls-profile corp-pq
+cumulus@switch:~$ nv config apply
+```
+
+The following example creates a profile that uses classical key exchange only. Use a profile like this if a device in the path drops the larger post-quantum handshake messages. The client must also offer classical groups, because clients such as current browsers and OpenSSL 3.5 based clients send a post-quantum key share by default.
+
+```
+cumulus@switch:~$ nv set system security tls profile corp-classical description "Classical key exchange only"
+cumulus@switch:~$ nv set system security tls profile corp-classical supported-groups x25519 secp256r1 secp384r1
+cumulus@switch:~$ nv set system api tls-profile corp-classical
+cumulus@switch:~$ nv config apply
+```
+
+To unset a field, run the `nv unset system security tls profile <profile-id> <field>` command. The field returns to the setting of earlier releases. To delete a profile, run the `nv unset system security tls profile <profile-id>` command.
+
+<!-- REVIEW: the spec says nv unset of a field on a built-in profile "leaves it unchanged" in SW-10 but rejects a change to a built-in profile (V1). The draft says built-in profiles cannot be modified or deleted and does not describe unset. Confirm the behavior on a candidate build. Delete this comment before publishing. -->
+
+##### Profile Values
+
+The following table shows the cipher suites you can set in `cipher-suites`:
+
+| Value | TLS Version |
+| ----- | ----------- |
+| `TLS_AES_256_GCM_SHA384` | 1.3 |
+| `TLS_AES_128_GCM_SHA256` | 1.3 |
+| `TLS_CHACHA20_POLY1305_SHA256` | 1.3 |
+| `TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384` | 1.2 |
+| `TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384` | 1.2 |
+| `TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256` | 1.2 |
+| `TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256` | 1.2 |
+| `TLS_ECDHE_ECDSA_WITH_CHACHA20_POLY1305_SHA256` | 1.2 |
+| `TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256` | 1.2 |
+
+The following table shows the key exchange groups you can set in `supported-groups`. TLS 1.2 key exchange uses only the classical ECDHE groups.
+
+| Value | Class | Requires TLS 1.3 |
+| ----- | ----- | ---------------- |
+| `X25519MLKEM768` | PQC hybrid | Yes |
+| `SecP256r1MLKEM768` | PQC hybrid | Yes |
+| `SecP384r1MLKEM1024` | PQC hybrid | Yes |
+| `MLKEM768` | Pure ML-KEM | Yes |
+| `MLKEM1024` | Pure ML-KEM | Yes |
+| `x25519`, `x448`, `secp256r1`, `secp384r1`, `secp521r1` | Classical ECDHE | No |
+| `ffdhe2048`, `ffdhe3072`, `ffdhe4096` | Classical finite field | Yes |
+
+The following table shows the signature algorithms you can set in `signature-algorithms`:
+
+| Value | Family | TLS Version |
+| ----- | ------ | ----------- |
+| `mldsa44`, `mldsa65`, `mldsa87` | ML-DSA | 1.3 |
+| `ecdsa_secp256r1_sha256`, `ecdsa_secp384r1_sha384`, `ecdsa_secp521r1_sha512` | ECDSA | 1.2 and 1.3 |
+| `rsa_pss_rsae_sha256`, `rsa_pss_rsae_sha384`, `rsa_pss_rsae_sha512` | RSA-PSS | 1.2 and 1.3 |
+| `rsa_pss_pss_sha256`, `rsa_pss_pss_sha384`, `rsa_pss_pss_sha512` | RSA-PSS (RSA-PSS key) | 1.2 and 1.3 |
+| `rsa_pkcs1_sha256`, `rsa_pkcs1_sha384`, `rsa_pkcs1_sha512` | RSA PKCS#1 v1.5 | 1.2 only for handshake signatures |
+| `ed25519`, `ed448` | EdDSA | 1.2 and 1.3 |
+
+#### Certificates and TLS Profiles
+
+The REST API presents one server certificate, which can be a classical or an ML-DSA certificate. The profile controls which certificate the REST API can use:
+
+- If `system api certificate` is not set, the REST API presents the self-signed RSA certificate when the profile allows RSA signatures. Otherwise, the REST API presents a self-signed ML-DSA-87 certificate, which Cumulus Linux generates when needed.
+- If you set `system api certificate`, the certificate key must be able to sign with one of the signature algorithms in the profile. If the profile lists only ML-DSA signature algorithms, such as `pure-pqc` and `cnsa2.0`, the certificate and any intermediate CA certificates must also use one of those algorithms for the key and the signature.
+- With mTLS and a profile that lists only ML-DSA signature algorithms, the REST API accepts only ML-DSA client certificates. The CA certificates in `system api mtls ca-certificate` must use one of the profile algorithms for the key and the signature, the CRL in `system api mtls crl` must use one of them for the signature, and the switch does not use the system CA bundle.
+
+You can import ML-DSA-44, ML-DSA-65, and ML-DSA-87 certificates, CA certificates, and CRLs with the `nv action import system security` commands. You cannot import them when FIPS mode is enabled.
+
+<!-- REVIEW: the spec leaves FIPS mode behavior open (OI-1). The draft states only that ML-DSA import is not supported in FIPS mode (SW-21) and does not list which profiles are valid in FIPS mode. Confirm with the owner before publishing. Delete this comment before publishing. -->
+
+The following example imports an ML-DSA certificate and a client CA, configures the REST API to use them with mTLS, and selects the `pure-pqc` profile:
+
+```
+cumulus@switch:~$ nv action import system security certificate api-mldsa uri-bundle scp://admin@10.1.1.100/certs/api-mldsa.p12 passphrase mypassphrase
+cumulus@switch:~$ nv action import system security ca-certificate client-ca uri scp://admin@10.1.1.100/certs/client-ca-mldsa.pem
+cumulus@switch:~$ nv set system api certificate api-mldsa
+cumulus@switch:~$ nv set system api mtls ca-certificate client-ca
+cumulus@switch:~$ nv set system api tls-profile pure-pqc
+cumulus@switch:~$ nv config apply
+```
+
+<!-- REVIEW: the import command forms (uri-bundle with passphrase, and ca-certificate with uri) are adapted from the spec example. The page documents data and uri-bundle for CA and entity certificates; confirm the uri keyword for ca-certificate on a candidate build. Delete this comment before publishing. -->
+
+To verify the connection from a client that has OpenSSL 3.5 and an ML-DSA client certificate, run the `openssl s_client` command. The following example uses port 8765, the default REST API port:
+
+```
+user@client:~$ openssl s_client -connect 192.0.2.10:8765 -groups MLKEM1024 -sigalgs mldsa87 -CAfile api-ca.pem -cert client.crt -key client.key </dev/null
+```
+
+The output shows `Negotiated TLS1.3 group: MLKEM1024` and `Peer signature type: mldsa87`.
+
+#### Apply-time Checks
+
+The `nv config apply` command rejects a TLS profile or a profile selection that cannot work, and the error names the profile and the reason. For example, `nv config apply` fails if:
+- `version min` is later than `version max`.
+- You set `cipher-suites`, `supported-groups`, or `signature-algorithms` and an enabled TLS version has no usable value in the list.
+- The profile sets ML-KEM groups or ML-DSA signature algorithms and TLS 1.3 is not enabled.
+- The profile enables TLS 1.2 and lists only ML-DSA signature algorithms.
+- The certificate that the REST API presents cannot sign with the profile signature algorithms, or, with an ML-DSA-only profile, the mTLS CA certificates or CRL do not use an ML-DSA algorithm.
+- The profile selected for the REST API does not exist, or you delete a profile that the REST API uses.
+
+`nv config apply` shows a warning and asks you to confirm if:
+- You select the `pure-pqc` or `cnsa2.0` profile.
+- The profile enables TLS 1.2 and the REST API presents an ML-DSA certificate. TLS 1.2 clients cannot connect because ML-DSA works only with TLS 1.3.
+- The profile includes cipher suites for a TLS version that is not enabled. The switch ignores these suites.
+- mTLS is configured with a profile that does not list only ML-DSA algorithms, and no CA certificate can sign with a profile signature algorithm.
+
+If a rendered web server configuration is not valid, `nv config apply` fails and the active configuration does not change.
+
+#### Show TLS Profile Information
+
+- To show all TLS profiles, run the `nv show system security tls profile` command.
+- To show the settings of a profile, run the `nv show system security tls profile <profile-id>` command.
+- To show the applications that use a profile, run the `nv show system security tls profile <profile-id> in-use-by` command. The only application is `nvue-rest-api`.
+- To show the profile the REST API uses, run the `nv show system api` command.
+
+<!-- TODO: capture `nv show system security tls profile` and `nv show system security tls profile <profile-id>` output on a switch and paste here -->
+
+The NVUE REST API provides the same information at `/nvue_v1/system/security/tls/profile`.
+
 <!-- vale off -->
 ### API-only User
 <!-- vale on -->

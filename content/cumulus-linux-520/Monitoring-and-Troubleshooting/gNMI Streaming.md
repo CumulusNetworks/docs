@@ -19,8 +19,10 @@ To use both gNMI streaming with Cumulus Linux and gNMI streaming with NetQ, you 
 This section discusses how to configure and use gNMI with Cumulus Linux. To configure and use gNMI with NetQ, see {{<link url="/#gnmi-with-netq" text="gNMI with NetQ">}}.
 
 {{%notice note%}}
-Switches with the Spectrum1 ASIC do not support gNMI streaming.
+Switches with the Spectrum-1 ASIC support gNMI streaming as a Beta feature. On Spectrum-1 switches, the gNMI server accepts a subscription to any path that the `capabilities` response lists, but a subscription to a path for a feature that Spectrum-1 does not support, such as histograms, WJH, or AI Ethernet, returns no data. The `nv set system telemetry` commands for the unsupported features are not available.
 {{%/notice%}}
+
+<!-- REVIEW: Drafted from the "Functional Specification — OTLP Streaming Telemetry and gNMI on Spectrum-1 (Beta)" (rev 0.1, 2026-12-11; FR 5439698). The spec tests gNMI together with OTLP and does not say whether gNMI requires OTLP export to be enabled on Spectrum-1; confirm. The spec says the cost of heavy gNMI subscriptions on this 4-core switch is not measured (OD-3), and that the Go gNMI container needs about five times the memory of the Rust build (196 MiB compared with 41 MiB; OD-6); I documented neither. Delete this comment before publishing. -->
 
 Cumulus Linux supports both gNMI dial-in mode, where a collector can start a connection with the switch to collect available statistics, and gNMI dial-out mode, where the switch streams statistics and exports them to a collector.
 

@@ -11,7 +11,7 @@ Telemetry enables you to collect, send, and analyze large amounts of data, such 
 Cumulus Linux supports {{<exlink url="https://github.com/open-telemetry/" text="open telemetry (OTEL)">}} export. You can use <span class="a-tooltip">[OTLP](## "open telemetry protocol")</span> to export metrics, such as interface counters, buffer statistics, ACL metrics, 802.1X statistics, LLDP statistics, AI Ethernet metrics, control plane metrics, histogram collection, platform statistics, patch metrics, routing metrics, and `systemd` statistics to an external collector for analysis and visualization.
 
 {{%notice note%}}
-Cumulus Linux supports open telemetry export on switches with the Spectrum-2 ASIC and later.
+Cumulus Linux supports open telemetry export on switches with the Spectrum-2 ASIC and later. Switches with the Spectrum-1 ASIC support open telemetry export as a Beta feature with a reduced set of statistics. Refer to {{<link url="#open-telemetry-on-spectrum-1-switches" text="Open Telemetry on Spectrum-1 Switches">}}.
 {{%/notice%}}
 
 To enable open telemetry:
@@ -1121,6 +1121,53 @@ cumulus@switch:~$ nv config apply
 {{%/notice%}}
 
 To show congestion notification configuration, run the `nv show system telemetry congestion-event` command, and to view congestion event data for a specific port, run the `nv show interface <interface-id> telemetry congestion-event` command.
+
+## Open Telemetry on Spectrum-1 Switches
+
+<!-- REVIEW: Drafted from the "Functional Specification — OTLP Streaming Telemetry and gNMI on Spectrum-1 (Beta)" (rev 0.1, 2026-12-11, N. Kachhadiya; FR 5439698). The spec says Beta, and it is untested on SN2201 hardware (the test box was an MSN2100), untested with the customer collector, and untested for a soak longer than 15 minutes, a reboot, or a reload (open item OD-2). The spec leaves the merge order of the OM and nvue changes open (OD-1) and the Go or Rust UMF build open (OD-6). Memory and CPU: the spec measured +26 MB with nothing configured and about +183 MB with the recommended profile at 60 seconds on an MSN2100 with the Go UMF build; confirm whether to document numbers. The page also needs the final list of Spectrum-1 platforms; the spec lists SN2010, SN2100, SN2201, SN2410, SN2700 and variants. Delete this comment before publishing. -->
+
+Switches with the Spectrum-1 ASIC (SN2010, SN2100, SN2201, SN2410, SN2700, and variants) support open telemetry export as a Beta feature. Spectrum-1 switches use the same configuration commands as other switches, but support a reduced set of statistics.
+
+Spectrum-1 switches export the following statistics:
+- Interface statistics
+- Platform statistics: environment sensors, fans, power supplies, temperature, transceiver, platform information, CPU, memory, disk, file system, and ASIC resource
+- `systemd` software statistics
+- Routing metrics (BGP and route tables)
+- ACL statistics
+- LLDP statistics
+
+Spectrum-1 switches do not support adaptive routing and multi-rail congestion statistics, packet trimming, shared buffer statistics, histogram collection, What Just Happened (WJH), high frequency telemetry (HFT), QoS statistics, or PHY statistics. The `nv set system telemetry` commands for these features return an error.
+
+The default sample intervals are not 60 seconds: the interface statistics interval is 1 second, LLDP and ACL statistics are 5 seconds, routing metrics are 30 seconds, and ASIC resource statistics are 10 seconds. To export statistics every 60 seconds, set the sample interval for each group. The following example exports the supported statistics to a collector in the management VRF every 60 seconds:
+
+```
+cumulus@switch:~$ nv set system telemetry export otlp grpc destination 10.1.1.100 port 4317
+cumulus@switch:~$ nv set system telemetry export otlp grpc insecure enabled
+cumulus@switch:~$ nv set system telemetry export otlp grpc vrf mgmt
+cumulus@switch:~$ nv set system telemetry export otlp state enabled
+cumulus@switch:~$ nv set system telemetry state enabled
+cumulus@switch:~$ nv set system telemetry interface-stats export state enabled
+cumulus@switch:~$ nv set system telemetry interface-stats sample-interval 60
+cumulus@switch:~$ nv set system telemetry platform-stats export state enabled
+cumulus@switch:~$ nv set system telemetry platform-stats class asic-resource sample-interval 60
+cumulus@switch:~$ nv set system telemetry lldp export state enabled
+cumulus@switch:~$ nv set system telemetry lldp sample-interval 60
+cumulus@switch:~$ nv set system telemetry acl-stats export state enabled
+cumulus@switch:~$ nv set system telemetry acl-stats sample-interval 60
+cumulus@switch:~$ nv set system telemetry router export state enabled
+cumulus@switch:~$ nv set system telemetry router bgp export state enabled
+cumulus@switch:~$ nv set system telemetry router rib export state enabled
+cumulus@switch:~$ nv set system telemetry router sample-interval 60
+cumulus@switch:~$ nv config apply
+```
+
+{{%notice note%}}
+- The switch exports routing metrics only when BGP is configured and you enable all three of `router export state`, `router bgp export state`, and `router rib export state`. If you do not enable the global `router export state`, `nv config apply` fails with the message `pre-requisite to enable telemetry at global level is not met`.
+- Telemetry uses more memory and CPU on a Spectrum-1 switch than on later switches. With the default sample intervals, especially the 1 second interface statistics interval, CPU usage is noticeably higher than with a 60 second interval.
+- The `nv show system telemetry` command shows two settings that do nothing on Spectrum-1: `interface <interface-id> telemetry hft` and `snapshot-interval`.
+{{%/notice%}}
+
+For gNMI on Spectrum-1 switches, refer to {{<link url="gNMI-Streaming/#gnmi-with-cumulus-linux" text="gNMI with Cumulus Linux">}}.
 
 ## Telemetry Data Format
 

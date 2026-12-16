@@ -880,51 +880,59 @@ Adaptive routing DSCP classification has the following considerations:
 - Switches with the Spectrum-1, Spectrum-2, or Spectrum-3 ASIC do not support adaptive routing. These switches ignore the parameters and log a warning.
 - Before you downgrade to a release that does not support DSCP classification, you do not need to remove the parameters; the earlier release ignores them and the traffic uses static ECMP. An ISSU downgrade is supported only when both lists are empty; otherwise, use a cold restart.
 
-<!-- NO LONGER SUPPORTED IN 5.19
 ### ECMP Group Segregation
 
-{{%/* notice note */%}}
+<!-- REVIEW: Drafted from the "Functional Specification for AR-ECMP group segregation for round-robin per ECMP, V2 (dynamic configuring without restarting switchd)" (FR 5346030, rev 2.0, Baorong Liu, CL 5.20). This replaces the hidden 5.19 block, which required a switchd restart and the ar.psm key alone. The spec states no quality level (Beta or GA); confirm. The spec contradicts itself on two points: (1) the round-robin value of ar.psm: its configuration table says 1 or 2 select round robin, while its Open Questions section and example file say 2 (with 1 "semi_rr, deprecated"); I used 2 because the code comment in the example file lists 2 as round_robin and 1 as deprecated. (2) What happens with ar.seg set and random-from-best port selection: the table says switchd rejects the setting, while integration test05 expects switchd to log an unsupported-config warning and use merge mode; I wrote the test behavior. The spec says a direct write of the FUSE nodes does not trigger a change; I documented reload only. The spec does not say whether the reload disrupts traffic; it requires only that nothing other than ar.psm and ar.seg change in the file. I wrote that the switch reprograms all next hop groups and added a maintenance window recommendation; confirm with the owner. The spec says the feature is "expected to work" on multi-ASIC switches; I made no multi-ASIC statement. Delete this comment before publishing. -->
+
+{{%notice note%}}
 ECMP group segregation is supported only on switches with the Spectrum-6 ASIC. Earlier ASICs always merge equivalent adaptive routing ECMP groups.
-{{%/* /notice */%}}
+{{%/notice%}}
 
 Adaptive routing can select an egress port in round-robin order, spraying packets across the ports in the group. The round-robin state for a group lives in the ASIC, and by default two adaptive routing ECMP groups that resolve to the same member ports share one hardware entry, and therefore one round-robin pointer. Their traffic distributions are correlated instead of independent. ECMP group segregation gives each adaptive routing ECMP group its own entry and its own round-robin pointer, which improves tail latency. Tail latency matters for AI training, where GPUs synchronize periodically and a single late packet stalls the whole cluster.
 
-Segregation applies only to adaptive routing ECMP groups. Cumulus Linux continues to merge equivalent ECMP groups that are not adaptive routing eligible.
+Segregation applies only to adaptive routing ECMP groups when adaptive routing uses round-robin port selection. Cumulus Linux continues to merge equivalent ECMP groups that are not adaptive routing eligible.
 
-Segregation keeps apart the ECMP groups that the routing daemon already treats as distinct. Where the routing daemon merges routes into one nexthop group, the switch programs one adaptive routing group and segregation has no effect.
+Segregation keeps apart the ECMP groups that the routing daemon already treats as distinct. Where the routing daemon merges routes into one nexthop group, the switch programs one adaptive routing group and segregation has no effect. To create a nexthop group for each origin, configure {{<link url="Optional-BGP-Configuration/#bgp-dc-prefix-independent-convergence" text="BGP DC prefix independent convergence">}} with `advertise-origin` on the leaf switches and `nhg-per-origin` on all switches.
 
 #### Configure ECMP Group Segregation
 
-There is no NVUE command for segregation and no separate setting to turn it on. Cumulus Linux enables segregation when adaptive routing is enabled and the custom adaptive routing profile selects round-robin port selection with `ar.psm`. Cumulus Linux reads the profile from the `/etc/cumulus/switchd.d/ar_profile_custom.conf` file, so you configure it either by editing the file directly or by writing the file with an {{</* link url="NVUE-Snippets/#flexible-snippets" text="NVUE flexible snippet" */>}}.
+There is no NVUE command for segregation. Cumulus Linux enables segregation when all of the following are true:
 
-Before you configure segregation, {{</* link url="#enable-adaptive-routing" text="enable adaptive routing" */>}} and select the custom profile with the `nv set router adaptive-routing profile profile-custom` command:
+- Adaptive routing is enabled.
+- The custom adaptive routing profile selects round-robin port selection with `ar.psm = 2`. The default value of `ar.psm` is `0` (random from best), which does not support segregation.
+- `ar.seg` is `TRUE` in the custom adaptive routing profile. The default value of `ar.seg` is `FALSE`.
+
+Cumulus Linux reads the profile from the `/etc/cumulus/switchd.d/ar_profile_custom.conf` file, so you configure it either by editing the file directly or by writing the file with an {{<link url="NVUE-Snippets/#flexible-snippets" text="NVUE flexible snippet">}}.
+
+Before you configure segregation, {{<link url="#enable-adaptive-routing" text="enable adaptive routing">}} and select the custom profile with the `nv set router adaptive-routing profile profile-custom` command:
 
 ```
 cumulus@switch:~$ nv set router adaptive-routing profile profile-custom
 cumulus@switch:~$ nv config apply
 ```
 
-{{</* tabs "TabID763 " */>}}
-{{</* tab "NVUE Commands " */>}}
+{{< tabs "TabID2382 ">}}
+{{< tab "NVUE Commands ">}}
 
-1. Create a flexible snippet in `yaml` format that sets `ar.psm` to 1:
+1. Create a flexible snippet in `yaml` format that sets `ar.psm` to 2 and `ar.seg` to `TRUE`:
 
    ```
-   cumulus@switch:~$ sudo nano /home/cumulus/ar-round-robin.yaml
+   cumulus@switch:~$ sudo nano /home/cumulus/ar-segregation.yaml
    - set:
        system:
          config:
            snippet:
-             ar-round-robin:
+             ar-segregation:
                file: "/etc/cumulus/switchd.d/ar_profile_custom.conf"
                content: |
-                 ar.psm = 1
+                 ar.psm = 2
+                 ar.seg = TRUE
    ```
 
 2. Patch the configuration with the fully qualified path to the file:
 
    ```
-   cumulus@switch:~$ nv config patch /home/cumulus/ar-round-robin.yaml
+   cumulus@switch:~$ nv config patch /home/cumulus/ar-segregation.yaml
    ```
 
 3. Apply the configuration:
@@ -933,33 +941,52 @@ cumulus@switch:~$ nv config apply
    cumulus@switch:~$ nv config apply
    ```
 
-{{</* /tab */>}}
-{{</* tab "Linux Commands " */>}}
+4. Reload `switchd`:
+
+   ```
+   cumulus@switch:~$ sudo systemctl reload switchd.service
+   ```
+
+{{< /tab >}}
+{{< tab "Linux Commands ">}}
 
 Edit the `/etc/cumulus/switchd.d/ar_profile_custom.conf` file:
 
 ```
 cumulus@switch:~$ sudo nano /etc/cumulus/switchd.d/ar_profile_custom.conf
-ar.psm = 1
+ar.psm = 2
+ar.seg = TRUE
 ```
 
-{{</* /tab */>}}
-{{</* /tabs */>}}
+Reload `switchd` with the `sudo systemctl reload switchd.service` command.
 
-{{%/* notice warning */%}}
-Cumulus Linux latches the grouping mode when `switchd` starts and does not change it while the switch runs. To move between merged and segregated grouping, you must restart `switchd`, which disrupts forwarding across the whole switch. Plan the change for a maintenance window.
+{{< /tab >}}
+{{< /tabs >}}
 
-Do not change `ar.psm` as part of an ISSU upgrade. ISSU fails when the grouping mode changes during the reconfiguration stage.
-{{%/* /notice */%}}
+To return to merged grouping, set `ar.seg` to `FALSE` (or set `ar.psm` to `0`) and reload `switchd`.
+
+{{%notice warning%}}
+You do not need to restart `switchd` to change the grouping mode. When the grouping mode changes, the reload programs the new mode and reprograms every nexthop group, which moves the routes that use them to new ECMP entries. NVIDIA recommends that you make the change during a maintenance window.
+
+- The reload changes the grouping mode only when you change `ar.psm` or `ar.seg`. Do not change other settings in the file in the same reload.
+- Writing the `/cumulus/switchd/config/ar/seg` or `/cumulus/switchd/config/ar/psm` files directly does not change the grouping mode.
+- Do not change the grouping mode as part of an ISSU upgrade. ISSU fails when the grouping mode changes during the reconfiguration stage.
+{{%/notice%}}
+
+If you set `ar.seg` to `TRUE` but the port selection is not round-robin, or you change only one of the two settings, the switch stays in merge mode. If a reload leaves `ar.seg` set to `TRUE` while the port selection is random from best, the switch returns to merge mode and logs a warning.
+
+The `nhg_update_ecmp_sharing_enable` setting in the `/etc/cumulus/switchd.d/switchd_misc.conf` file also affects grouping. If you set it to `FALSE`, which turns off ECMP sharing, the switch keeps segregation mode even when `ar.seg` is `FALSE`.
 
 Segregation consumes more hardware group table entries than merging, because equivalent groups no longer share an entry. On a Spectrum-6 switch in a standard two-level fat tree, the table is large enough for every destination group, including during an ISSU upgrade, when only half the table is available.
 
-The `nv show router adaptive-routing` command does not show the grouping mode. `switchd` logs the port selection mode it resolves and the grouping mode it programs, so check `/var/log/switchd.log` to confirm which mode the switch is running:
+The `nv show router adaptive-routing` command does not show the grouping mode. To check the grouping mode the switch uses, read the `/cumulus/switchd/run/adaptive_routing/ar_ecmp_segregation` file, which shows `TRUE` when the switch uses segregation and `FALSE` when it uses merge mode. To check the configured value, read the `/cumulus/switchd/config/ar/seg` file:
 
 ```
-cumulus@switch:~$ sudo grep -iE "port select mode|grouping mode" /var/log/switchd.log
+cumulus@switch:~$ cat /cumulus/switchd/run/adaptive_routing/ar_ecmp_segregation
+FALSE
+cumulus@switch:~$ cat /cumulus/switchd/config/ar/seg
+FALSE
 ```
--->
 
 ### Show Adaptive Routing Settings
 

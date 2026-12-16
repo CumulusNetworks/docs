@@ -15,6 +15,7 @@ Cumulus Linux 5.19.0 includes new features and improvements, provides bug fixes,
 {{%notice infonopad%}}
 - Cumulus Linux 5.19.0 is a Long-Term Support (LTS) release. For more information, refer to {{<exlink url="https://docs.nvidia.com/networking-ethernet-software/knowledge-base/Support/Support-Offerings/Cumulus-Linux-Release-Versioning-and-Support-Policy" text="this Knowledge base article">}}.
 - Cumulus Linux 5.19.0 passes testing and validation as part of the Spectrum-X reference architecture release 2.4 and 3.1.0. For a list of approved product releases, refer to the {{<exlink url="https://docs.nvidia.com/networking/software/spectrumx-solution-stack/index.html" text="NVIDIA Spectrum-X Validated Solution Stack">}}.
+- Cumulus Linux 5.19 is last release that supports NetQ.
 {{%/notice%}}
 
 ### New Features and Enhancements

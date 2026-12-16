@@ -791,7 +791,7 @@ You configure two lists of DSCP values:
 | `ar.c.dscp` | The DSCP values of the outer IP header that make a packet adaptive routing eligible. |
 | `ar.c.i.dscp` | The DSCP values of the inner IP header of a tunneled packet (VXLAN or IP-in-IP) that make a packet adaptive routing eligible. |
 
-Each parameter takes a comma separated list of up to 64 values between 0 and 63. The default is an empty list, which disables DSCP classification. Both IPv4 and IPv6 packets match. The switch ignores whitespace around values and removes duplicate values with a warning.
+Each parameter takes a comma separated list of up to 64 values between 0 and 63. The default is an empty list, which disables DSCP classification. Both IPv4 and IPv6 packets match. The switch ignores whitespace around values and removes duplicate values with a warning. If a list has a value outside the range or more than 64 values, `switchd` rejects the custom profile, keeps the previous configuration, and logs an error.
 
 DSCP classification requires a switch with the Spectrum-4 or later ASIC and the adaptive routing custom profile. Cumulus Linux reads the parameters only when you select `profile-custom`. There is no separate setting to enable the feature; DSCP classification is active when at least one list is not empty.
 
@@ -862,6 +862,8 @@ cumulus@switch:~$ cat /cumulus/switchd/config/ar/c/i/dscp
 
 <!-- REVIEW: The values shown above are my example output; the spec gives the file paths but no sample output. Also, the spec names a read-only node /cumulus/switchd/run/adaptive-routing/dscp_classification (applied lists, last error, and per-entry counters on Spectrum-4 and Spectrum-5) with no sample output; I did not document it. Capture real output before adding it. Delete this comment before publishing. -->
 
+<!-- REVIEW: The ingress remark, packet trimming and TCAM bullets and the list rejection sentence above were added on the 16 Dec re-check from spec sections 1.3, 3.2, 5, 8.1 and 10.1. The spec lists no user-facing TCAM error text; the partial-apply behavior comes from the log table ("62 of 64 applied"). Confirm the TCAM wording with the owner. Delete this comment before publishing. -->
+
 Adaptive routing DSCP classification has the following considerations:
 
 - You list exact DSCP values, not a bit mask. The end-to-end map uses the lowest DSCP bit as the adaptive routing flag, but TCP also uses DSCP values 0 to 8, including odd values. List only the code points that mark adaptive routing traffic, such as 25, 33, and 49.
@@ -871,6 +873,9 @@ Adaptive routing DSCP classification has the following considerations:
 - On a Spectrum-6 switch, DSCP classification uses two of the four adaptive routing classifiers, so no further classifiers are available for other features while the lists are set.
 - DSCP classification restores adaptive routing eligibility only. Functions that depend on the BTH header, such as BTH-based hashing, elephant flow detection keyed on the BTH, and RoCE validation, are not available for encrypted traffic.
 - You are responsible for consistent DSCP marking on the NICs, and for the QoS trust and mapping of the DSCP values to the intended switch priority on every hop. When you set only `ar.c.dscp` on spine switches, keep the VXLAN DSCP encapsulation action at the default (`derive`).
+- If an ingress QoS remark rule rewrites the DSCP value before adaptive routing classifies the packet, the rewritten value determines whether the packet is adaptive routing eligible.
+- If you configure packet trimming or back-to-sender notification DSCP remarking, do not include the remark DSCP value in either list. The remark happens at egress, after the adaptive routing selection.
+- On Spectrum-4 and Spectrum-5 switches, each configured DSCP value uses one entry in the shared ACL TCAM, up to 129 entries in total with the hash randomization entry. If the TCAM has no free entries, the switch applies the values it can and logs an error for the rest.
 - A list that is not correct can make traffic that is not adaptive routing traffic eligible, which can reorder packets, or leave adaptive routing traffic on static ECMP. The switch has no data plane indication of wrongly marked traffic.
 - Switches with the Spectrum-1, Spectrum-2, or Spectrum-3 ASIC do not support adaptive routing. These switches ignore the parameters and log a warning.
 - Before you downgrade to a release that does not support DSCP classification, you do not need to remove the parameters; the earlier release ignores them and the traffic uses static ECMP. An ISSU downgrade is supported only when both lists are empty; otherwise, use a cold restart.

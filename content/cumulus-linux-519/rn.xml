@@ -7,24 +7,6 @@
 <th> Fixed </th>
 </tr>
 <tr>
-<td>5499771, 5499772</td>
-<td>The following commands have a memory leak in zebra:
-{{show ip route [vrf NAME] [table N] [filter] brief json}}
-{{show ip fib [vrf NAME] [table N] [filter] brief json}}
-{{show ipv6 route [vrf NAME] [table N] [filter] brief json}}
-{{show ipv6 fib [vrf NAME] [table N] [filter] brief json}}
-Over a period of time of continuously executing the show commands, zebra may see a slow memory growth. Eventually, the leak could result in memory bloat and possible OOM kills on the device. </td>
-<td>5.16.4-5.16.8, 5.18.0-5.19.0</td>
-<td></td>
-</tr>
-<tr>
-<td>5499769, 5499770</td>
-<td>Commands in NVUE {{nv show router nexthop rib --view=brief}} and vtysh {{show nexthop-group rib brief json}} have a memory leak in zebra. Over a period of time of continuously executing these commands, zebra may see a slow memory growth. Eventually, the leak could result in memory bloat and possible OOM kills on the device. 
-To work around this issue, run the {{nv show router nexthop rib}} without the {{--view=brief}} option.</td>
-<td>5.16.4-5.16.8, 5.18.0-5.19.0</td>
-<td></td>
-</tr>
-<tr>
 <td>5499127</td>
 <td>When a command that queries the switch SDK, such as {{l1-show}}, is terminated while one of its requests is pending, the {{sx_sdk}} process can fail to release the memory of that request.</td>
 <td>5.19.0</td>
@@ -178,13 +160,13 @@ Workaround - After the port is authorized again and advertises the new prefix, r
 <td></td>
 </tr>
 <tr>
-<td>5432451</td>
+<td>5432451, 5499769, 5499770</td>
 <td>When you run the NVUE {{nv show router nexthop rib --view=brief}} command or the vtysh {{show nexthop-group rib brief json}} command, zebra memory grows each time the command runs for every next hop group that has more than one next hop. Frequent polling with these commands uses more and more memory until FRR restarts. To work around this issue, run the {{nv show router nexthop rib}} command without {{--view=brief}}.</td>
 <td>5.16.4-5.19.0</td>
 <td></td>
 </tr>
 <tr>
-<td>5432384</td>
+<td>5432384, 5499771, 5499772</td>
 <td>The following commands have a memory leak in zebra:
 {{show ip route [vrf NAME] [table N] [filter] brief json}}
 {{show ip fib [vrf NAME] [table N] [filter] brief json}}
@@ -430,12 +412,6 @@ cumulus@switch:~$ nv config apply</td>
 <td>5299539</td>
 <td> After a factory reset, a switch relying on preserved management IP settings on eth0 might lose its configured network access. This can disrupt connectivity and require manual reconfiguration.</td>
 <td>5.16.1-5.19.0</td>
-<td></td>
-</tr>
-<tr>
-<td>5267315</td>
-<td>Dynamic source NAT on an MLAG pair requires the client bond to send VLAN-tagged traffic. If the bond sends untagged traffic to a bridge that carries tagged VLANs, replies are dropped after both MLAG switches reboot and the init-delay timer expires. To avoid this issue, configure the client bond to send VLAN-tagged traffic to the MLAG pair.</td>
-<td>5.15.1-5.19.0</td>
 <td></td>
 </tr>
 <tr>

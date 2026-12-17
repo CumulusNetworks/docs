@@ -147,7 +147,7 @@ pdfhidden: True
 | 2821929 | FRR restarts even when the NVUE configuration overwrite mode is set. | 5.0.0-5.3.1 | 5.4.0-5.19.0|
 | 2736108 | When you change the VRRP advertisement interval on the master, the <code>master advertisement interval</code> field in the <code>show vrrp</code> command output does not show the updated value. | 4.4.0-4.4.6, 5.0.0-5.19.0 | |
 | 2684925 | The NVUE <code>nv show vrf default router bgp peer</code> command produces a 404 not found error. | 4.4.0-4.4.6, 5.0.0-5.19.0 | |
-| 2543915 | When you enable a service in the management VRF, <code>systemctl</code> issues a warning similar to the following:<pre>Warning: The unit file, source configuration file or drop-ins of ntp&#64;mgmt.service changed on disk. Run 'systemctl daemon-reload' to reload unit</pre>You can safely ignore this warning. | 4.0.0-5.9.5 | 5.10.0-5.19.0|
+| 2543915 | When you enable a service in the management VRF, <code>systemctl</code> issues a warning similar to the following:<pre>Warning: The unit file, source configuration file or drop-ins of ntp&#64;mgmt.service changed on disk. Run 'systemctl daemon-reload' to reload unit</pre>You can safely ignore this warning. | 4.0.0-5.9.6 | 5.10.0-5.19.0|
 
 ### Fixed Issues in 5.3.1
 |  Issue ID 	|   Description	|   Affects	|
@@ -279,7 +279,7 @@ pdfhidden: True
 | 2821929 | FRR restarts even when the NVUE configuration overwrite mode is set. | 5.0.0-5.3.1 | 5.4.0-5.19.0|
 | 2736108 | When you change the VRRP advertisement interval on the master, the <code>master advertisement interval</code> field in the <code>show vrrp</code> command output does not show the updated value. | 4.4.0-4.4.6, 5.0.0-5.19.0 | |
 | 2684925 | The NVUE <code>nv show vrf default router bgp peer</code> command produces a 404 not found error. | 4.4.0-4.4.6, 5.0.0-5.19.0 | |
-| 2543915 | When you enable a service in the management VRF, <code>systemctl</code> issues a warning similar to the following:<pre>Warning: The unit file, source configuration file or drop-ins of ntp&#64;mgmt.service changed on disk. Run 'systemctl daemon-reload' to reload unit</pre>You can safely ignore this warning. | 4.0.0-5.9.5 | 5.10.0-5.19.0|
+| 2543915 | When you enable a service in the management VRF, <code>systemctl</code> issues a warning similar to the following:<pre>Warning: The unit file, source configuration file or drop-ins of ntp&#64;mgmt.service changed on disk. Run 'systemctl daemon-reload' to reload unit</pre>You can safely ignore this warning. | 4.0.0-5.9.6 | 5.10.0-5.19.0|
 
 ### Fixed Issues in 5.3.0
 |  Issue ID 	|   Description	|   Affects	|

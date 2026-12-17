@@ -19,9 +19,21 @@
 <td></td>
 </tr>
 <tr>
+<td>5474686, 5475445</td>
+<td>On Spectrum-4 and later switches, when the next hops of large ECMP groups use up the hardware flow counters, for example while routes change continuously, a local SRv6 SID that is added or re-added at that time is not installed in hardware, and {{switchd}} logs {{Failed to bind counter for SID}}. {{switchd}} tries to install the SID again only when another SRv6 or next-hop change occurs.</td>
+<td>5.16.3-5.19.0</td>
+<td></td>
+</tr>
+<tr>
 <td>5473889</td>
 <td>When you remove 802.1X from a port and, in the same commit, set a static IPv6 address that is the same as the address 802.1X assigns to the port, the port loses that address. NVUE and the {{/etc/network/interfaces}} file contain the static IPv6 address but the {{ip address show}} command output for the port does not. To work around this issue, remove 802.1X from the port in one commit, then set the static IPv6 address in a second commit. To restore an address that is already missing, run the {{sudo ifreload -a}} command.</td>
 <td>5.16.7-5.19.0</td>
+<td></td>
+</tr>
+<tr>
+<td>5469344</td>
+<td>When a single configuration apply removes ports from a VLAN-aware bridge and creates VLAN sub-interfaces on the same ports for VLANs that the bridge carries, the switch does not program some of the new sub-interfaces in hardware. An affected sub-interface is up and transmits, but does not receive traffic. To work around this issue, make the change in two applies. First remove the ports and the bridge. After {{/var/log/switchd.log}} shows {{Bridge Summary : 0 Added, 0 Updated, 1 Deleted}}, create the sub-interfaces. To recover an affected sub-interface, run {{ifdown}} and then {{ifup}} on the sub-interface.</td>
+<td>5.15.1-5.19.0</td>
 <td></td>
 </tr>
 <tr>
@@ -40,22 +52,6 @@
 <td>5432968</td>
 <td>When you enable SNMP on a switch that has BGP neighbors that are not activated for IPv4 unicast (most commonly an EVPN fabric, where overlay neighbors are activated only for EVPN), the entire CUMULUS-BGPVRF-MIB subtree (.1.3.6.1.4.1.40310.7) returns {{No Such Instance}} instead of BGP peer data. The BGP VRF, peer, and route tables are all unavailable, so BGP sessions appear absent instead of reporting their actual state. BGP itself is unaffected and continues to operate normally, and all other MIBs continue to respond.</td>
 <td>5.11.5-5.19.0</td>
-<td></td>
-</tr>
-<tr>
-<td>5432451</td>
-<td>When you run the NVUE {{nv show router nexthop rib --view=brief}} command or the vtysh {{show nexthop-group rib brief json}} command, zebra memory grows each time the command runs for every next hop group that has more than one next hop. Frequent polling with these commands uses more and more memory until FRR restarts. To work around this issue, run the {{nv show router nexthop rib}} command without {{--view=brief}}.</td>
-<td>5.16.4-5.19.0</td>
-<td></td>
-</tr>
-<tr>
-<td>5432384</td>
-<td>The following commands have a memory leak in zebra:
-{{show ip route [vrf NAME] [table N] [filter] brief json}}
-{{show ip fib [vrf NAME] [table N] [filter] brief json}}
-{{show ipv6 route [vrf NAME] [table N] [filter] brief json}}
-{{show ipv6 fib [vrf NAME] [table N] [filter] brief json}}</td>
-<td>5.16.4-5.19.0</td>
 <td></td>
 </tr>
 <tr>
@@ -340,12 +336,6 @@ In an EVPN multihoming configuration, a remote MAC address remains programmed in
 <td>5.19.0</td>
 </tr>
 <tr>
-<td>5267315</td>
-<td>On an MLAG pair, dynamic source NAT stops working after the MLAG init-delay timer expires following a reboot of both MLAG switches. The forward direction continues to work; the switch source-NATs the client packet to the configured pool address and arrives at the destination correctly translated but the return packet is never reverse-translated at the NAT node and is dropped.</td>
-<td>5.15.1-5.19.0</td>
-<td></td>
-</tr>
-<tr>
 <td>5265724</td>
 <td>When many links are down or shut down gracefully on a large cluster, the number of ECMP groups the switch needs can exceed what the AR-LGPT table can optimize. As a result, the GEN0 AR group compression algorithm can remove some ports from forwarding. For example, 16 of 56 ports can be removed on a switch. Because the removed links no longer take part in adaptive routing forwarding, the remaining links carry their traffic and can become overloaded.</td>
 <td>5.16.6-5.18.3</td>
@@ -479,12 +469,6 @@ Pin-Priority: 992</td>
 <td>PHY telemetry metrics for each lane, such as {{nvswitch_interface_phy_stats_raw_ber}}, report values for 8 lanes regardless of how many lanes the port uses. For example, a port with a single-lane transceiver reports 8 lanes of BER data, while {{nvswitch_interface_number_of_lanes}} and the transceiver channel metrics report one lane. The extra lanes report zero. to work around this issue, use {{nvswitch_interface_number_of_lanes}} to determine which lanes are active and ignore lanes beyond that count.</td>
 <td>5.16.0-5.18.3</td>
 <td>5.19.0</td>
-</tr>
-<tr>
-<td>5135125</td>
-<td>On switches with the Spectrum-4 ASIC, a port breakout configuration change since reboot might encounter a firmware (SDK or FW) fatal event when traffic first begins forwarding on the broken-out port. The switch resets the ASIC automatically and restarts {{switchd}} to recover. </td>
-<td>5.16.1-5.17.0</td>
-<td>5.18.0-5.19.0</td>
 </tr>
 <tr>
 <td>5120660</td>
@@ -1928,6 +1912,25 @@ cumulus@switch:~$ sudo ethtool -s swp1 speed 100000 autoneg off lanes 2
 <th> Issue ID </th>
 <th> Description </th>
 <th> Affects </th>
+</tr>
+<tr>
+<td>5499771, 5432384, 5499772</td>
+<td>The following commands have a memory leak in zebra:
+{{show ip route [vrf NAME] [table N] [filter] brief json}}
+{{show ip fib [vrf NAME] [table N] [filter] brief json}}
+{{show ipv6 route [vrf NAME] [table N] [filter] brief json}}
+{{show ipv6 fib [vrf NAME] [table N] [filter] brief json}}</td>
+<td>5.16.4-5.16.8, 5.18.0-5.19.0</td>
+</tr>
+<tr>
+<td>5499769, 5432451, 5499770</td>
+<td>When you run the NVUE {{nv show router nexthop rib --view=brief}} command or the vtysh {{show nexthop-group rib brief json}} command, zebra memory grows each time the command runs for every next hop group that has more than one next hop. Frequent polling with these commands uses more and more memory until FRR restarts. To work around this issue, run the {{nv show router nexthop rib}} command without {{--view=brief}}.</td>
+<td>5.16.4-5.16.8, 5.18.0-5.19.0</td>
+</tr>
+<tr>
+<td>5499767, 5345905, 5499768</td>
+<td>When a link or BGP session between a leaf and a spine goes down and comes back up, the prefixes of hosts connected to that leaf might not move back to the direct path through the leaf. The per-source NHG feature keeps forwarding traffic for those host prefixes over the backup path through another plane, even though BGP selects the direct path as best.</td>
+<td>5.17.0-5.18.3</td>
 </tr>
 </table>
 <table name="Open Issues in 5.16.8">

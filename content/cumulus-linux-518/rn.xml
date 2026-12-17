@@ -7,6 +7,18 @@
 <th> Fixed </th>
 </tr>
 <tr>
+<td>5496209</td>
+<td>When a running script or automation tool builds a configuration with several {{nv config patch}} commands, a patch might report success but be missing from the pending configuration. A subsequent {{nv config diff }} shows the missing settings as removed, and {{nv config apply}} then removes them from the switch. This can occur when another root nv show command, such as the periodic system health check, runs at the same time as the patch. To work around this issue, set the {{NVUE_REVISION_ID_FILE}} environment variable to a private file path (for example, {{/run/&lt;tool-name&gt;/rev_id}}) for every NVUE command that the automation runs. Other root NVUE commands then do not read its pending configuration.</td>
+<td>5.18.1-5.19.0</td>
+<td></td>
+</tr>
+<tr>
+<td>5493704, 5504357</td>
+<td>The switch might reboot unexpectedly after a kernel crash, with no command or configuration change before it. The kernel log shows an error similar to {{BUG: unable to handle page fault}} and the switch saves a crash dump in {{/var/crash}} before it comes back up on its own.</td>
+<td>5.18.2-5.19.0</td>
+<td></td>
+</tr>
+<tr>
 <td>5480832</td>
 <td>When you enable the next hop group per source option (nhg-per-origin), if routes start arriving from a different originating switch (a different SoO) than before, the switch might stop updating the next hops of the first originating switch. After a BGP session flap, traffic to the routes of the first switch continue to use old or incorrect paths, even though BGP selects the correct paths.</td>
 <td>5.16.6-5.18.4</td>
@@ -16,6 +28,12 @@
 <td>5477974</td>
 <td>When a VM migrates from one remote Ethernet Segment (ES) to another, FRR (zebra) updates the existing VXLAN self FDB entry on the border leaf in place with bridge fdb replace. Only the next hop group ID (NHID) of the entry changes. The Linux kernel announces the update over netlink, but libnl updates its cache silently: its neighbor comparison function omits the NHID, so libnl suppresses the change event and never calls back to switchd. As a result, switchd learns of the change only through its periodic next hop sync, which runs every 30 seconds, reads the next hop cache from the kernel, and programs any missing entries into hardware.</td>
 <td>5.11.4-5.19.0</td>
+<td></td>
+</tr>
+<tr>
+<td>5474686, 5475445</td>
+<td>On Spectrum-4 and later switches, when the next hops of large ECMP groups use up the hardware flow counters, for example while routes change continuously, a local SRv6 SID that is added or re-added at that time is not installed in hardware, and {{switchd}} logs {{Failed to bind counter for SID}}. {{switchd}} tries to install the SID again only when another SRv6 or next-hop change occurs.</td>
+<td>5.16.3-5.19.0</td>
 <td></td>
 </tr>
 <tr>
@@ -35,6 +53,12 @@
 <td>5471973</td>
 <td>On Spectrum-4 switches, a bulk counter request might not complete in the firmware. The SDK raises a fatal health event and {{cumulus-sdk-health-mon}} restarts the SDK and {{switchd}}, which causes a temporary traffic outage.</td>
 <td>5.18.1-5.19.0</td>
+<td></td>
+</tr>
+<tr>
+<td>5469344</td>
+<td>When a single configuration apply removes ports from a VLAN-aware bridge and creates VLAN sub-interfaces on the same ports for VLANs that the bridge carries, the switch does not program some of the new sub-interfaces in hardware. An affected sub-interface is up and transmits, but does not receive traffic. To work around this issue, make the change in two applies. First remove the ports and the bridge. After {{/var/log/switchd.log}} shows {{Bridge Summary : 0 Added, 0 Updated, 1 Deleted}}, create the sub-interfaces. To recover an affected sub-interface, run {{ifdown}} and then {{ifup}} on the sub-interface.</td>
+<td>5.15.1-5.19.0</td>
 <td></td>
 </tr>
 <tr>
@@ -59,22 +83,6 @@
 <td>5432968</td>
 <td>When you enable SNMP on a switch that has BGP neighbors that are not activated for IPv4 unicast (most commonly an EVPN fabric, where overlay neighbors are activated only for EVPN), the entire CUMULUS-BGPVRF-MIB subtree (.1.3.6.1.4.1.40310.7) returns {{No Such Instance}} instead of BGP peer data. The BGP VRF, peer, and route tables are all unavailable, so BGP sessions appear absent instead of reporting their actual state. BGP itself is unaffected and continues to operate normally, and all other MIBs continue to respond.</td>
 <td>5.11.5-5.19.0</td>
-<td></td>
-</tr>
-<tr>
-<td>5432451</td>
-<td>When you run the NVUE {{nv show router nexthop rib --view=brief}} command or the vtysh {{show nexthop-group rib brief json}} command, zebra memory grows each time the command runs for every next hop group that has more than one next hop. Frequent polling with these commands uses more and more memory until FRR restarts. To work around this issue, run the {{nv show router nexthop rib}} command without {{--view=brief}}.</td>
-<td>5.16.4-5.19.0</td>
-<td></td>
-</tr>
-<tr>
-<td>5432384</td>
-<td>The following commands have a memory leak in zebra:
-{{show ip route [vrf NAME] [table N] [filter] brief json}}
-{{show ip fib [vrf NAME] [table N] [filter] brief json}}
-{{show ipv6 route [vrf NAME] [table N] [filter] brief json}}
-{{show ipv6 fib [vrf NAME] [table N] [filter] brief json}}</td>
-<td>5.16.4-5.19.0</td>
 <td></td>
 </tr>
 <tr>
@@ -152,6 +160,12 @@
 <td>After you run an optimized image upgrade, then a factory reset on a switch, a later optimized image upgrade from Cumulus Linux 5.16 or 5.18 might write a GRUB configuration that lacks {{cl_platform=}}. As a result, the switch cannot identify its model after a cold boot. Contact NVIDIA support to obtain a repair script, and to help you check and repair the GRUB configuration. The Cumulus Linux image does not include the script.</td>
 <td>5.16.3-5.18.4</td>
 <td>5.19.0</td>
+</tr>
+<tr>
+<td>5384801</td>
+<td>When a bond moves from LACP bypass mode to LACP mode, {{switchd}} receives a bond link-down notification. As part of that process, {{switchd}} deletes the ECN profile configuration of the bond, then tries to read the ECN configuration of a member interface and reapply it to the bond. In this case the bond has no member interfaces yet, so there is no configuration to read and the reapply fails. When a member interface is later added to the bond, the switch deletes the RED/ECN profile of the member interface instead of associating it with the bond interface.</td>
+<td>5.18.1-5.19.0</td>
+<td></td>
 </tr>
 <tr>
 <td>5376594</td>
@@ -236,12 +250,6 @@ In an EVPN multihoming configuration, a remote MAC address remains programmed in
 <td>5345924</td>
 <td>After a link flap, an IPv6 host directly connected to a routed port might become unreachable if a stale neighbour entry for the host is programmed in the ASIC with a DROP action and never removed. To work around this issue, force {{switchd}} to resynchronise its neighbour table from the kernel by running the {{echo 1 &gt; /cumulus/switchd/ctrl/netlink/resync}} command as root. Pinging the affected host from the switch also clears the entry.</td>
 <td>5.16.7-5.18.4</td>
-<td>5.19.0</td>
-</tr>
-<tr>
-<td>5345905</td>
-<td>When a link or BGP session between a leaf and a spine goes down and comes back up, the prefixes of hosts connected to that leaf might not move back to the direct path through the leaf. The per-source NHG feature keeps forwarding traffic for those host prefixes over the backup path through another plane, even though BGP selects the direct path as best.</td>
-<td>5.17.0-5.18.4</td>
 <td>5.19.0</td>
 </tr>
 <tr>
@@ -503,12 +511,6 @@ This failure disrupts DHCPv6 service for all downstream interfaces served by tha
 <td>An offline package upgrade might fail when package scripts attempt to move {{containerd}} storage while the runtime is still running, leaving the upgrade incomplete and dependent services unavailable.</td>
 <td>5.16.8-5.18.4</td>
 <td>5.19.0</td>
-</tr>
-<tr>
-<td>5267315</td>
-<td>Dynamic source NAT on an MLAG pair requires the client bond to send VLAN-tagged traffic. If the bond sends untagged traffic to a bridge that carries tagged VLANs, replies are dropped after both MLAG switches reboot and the init-delay timer expires. To avoid this issue, configure the client bond to send VLAN-tagged traffic to the MLAG pair.</td>
-<td>5.15.1-5.19.0</td>
-<td></td>
 </tr>
 <tr>
 <td>5265724</td>
@@ -1844,6 +1846,25 @@ cumulus@switch:~$ sudo ethtool -s swp1 speed 100000 autoneg off lanes 2
 <th> Issue ID </th>
 <th> Description </th>
 <th> Affects </th>
+</tr>
+<tr>
+<td>5499772, 5499771, 5432384</td>
+<td>The following commands have a memory leak in zebra:
+{{show ip route [vrf NAME] [table N] [filter] brief json}}
+{{show ip fib [vrf NAME] [table N] [filter] brief json}}
+{{show ipv6 route [vrf NAME] [table N] [filter] brief json}}
+{{show ipv6 fib [vrf NAME] [table N] [filter] brief json}}</td>
+<td>5.16.4-5.18.3</td>
+</tr>
+<tr>
+<td>5499770, 5499769, 5432451</td>
+<td>When you run the NVUE {{nv show router nexthop rib --view=brief}} command or the vtysh {{show nexthop-group rib brief json}} command, zebra memory grows each time the command runs for every next hop group that has more than one next hop. Frequent polling with these commands uses more and more memory until FRR restarts. To work around this issue, run the {{nv show router nexthop rib}} command without {{--view=brief}}.</td>
+<td>5.16.4-5.18.3</td>
+</tr>
+<tr>
+<td>5499768, 5499767, 5345905</td>
+<td>When a link or BGP session between a leaf and a spine goes down and comes back up, the prefixes of hosts connected to that leaf might not move back to the direct path through the leaf. The per-source NHG feature keeps forwarding traffic for those host prefixes over the backup path through another plane, even though BGP selects the direct path as best.</td>
+<td>5.17.0-5.18.3</td>
 </tr>
 </table>
 <table name="Open Issues in 5.18.3">

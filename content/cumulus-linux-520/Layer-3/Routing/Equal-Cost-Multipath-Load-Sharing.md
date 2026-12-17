@@ -791,7 +791,7 @@ You configure two lists of DSCP values:
 | `ar.c.dscp` | The DSCP values of the outer IP header that make a packet adaptive routing eligible. |
 | `ar.c.i.dscp` | The DSCP values of the inner IP header of a tunneled packet (VXLAN or IP-in-IP) that make a packet adaptive routing eligible. |
 
-Each parameter takes a comma separated list of up to 64 values between 0 and 63. The default is an empty list, which disables DSCP classification. Both IPv4 and IPv6 packets match. The switch ignores whitespace around values and removes duplicate values with a warning.
+Each parameter takes a comma separated list of up to 64 values between 0 and 63. The default is an empty list, which disables DSCP classification. Both IPv4 and IPv6 packets match. The switch ignores whitespace around values and removes duplicate values with a warning. If a list has a value outside the range or more than 64 values, `switchd` rejects the custom profile, keeps the previous configuration, and logs an error.
 
 DSCP classification requires a switch with the Spectrum-4 or later ASIC and the adaptive routing custom profile. Cumulus Linux reads the parameters only when you select `profile-custom`. There is no separate setting to enable the feature; DSCP classification is active when at least one list is not empty.
 
@@ -862,6 +862,8 @@ cumulus@switch:~$ cat /cumulus/switchd/config/ar/c/i/dscp
 
 <!-- REVIEW: The values shown above are my example output; the spec gives the file paths but no sample output. Also, the spec names a read-only node /cumulus/switchd/run/adaptive-routing/dscp_classification (applied lists, last error, and per-entry counters on Spectrum-4 and Spectrum-5) with no sample output; I did not document it. Capture real output before adding it. Delete this comment before publishing. -->
 
+<!-- REVIEW: The ingress remark, packet trimming and TCAM bullets and the list rejection sentence above were added on the 16 Dec re-check from spec sections 1.3, 3.2, 5, 8.1 and 10.1. The spec lists no user-facing TCAM error text; the partial-apply behavior comes from the log table ("62 of 64 applied"). Confirm the TCAM wording with the owner. Delete this comment before publishing. -->
+
 Adaptive routing DSCP classification has the following considerations:
 
 - You list exact DSCP values, not a bit mask. The end-to-end map uses the lowest DSCP bit as the adaptive routing flag, but TCP also uses DSCP values 0 to 8, including odd values. List only the code points that mark adaptive routing traffic, such as 25, 33, and 49.
@@ -871,55 +873,66 @@ Adaptive routing DSCP classification has the following considerations:
 - On a Spectrum-6 switch, DSCP classification uses two of the four adaptive routing classifiers, so no further classifiers are available for other features while the lists are set.
 - DSCP classification restores adaptive routing eligibility only. Functions that depend on the BTH header, such as BTH-based hashing, elephant flow detection keyed on the BTH, and RoCE validation, are not available for encrypted traffic.
 - You are responsible for consistent DSCP marking on the NICs, and for the QoS trust and mapping of the DSCP values to the intended switch priority on every hop. When you set only `ar.c.dscp` on spine switches, keep the VXLAN DSCP encapsulation action at the default (`derive`).
+- If an ingress QoS remark rule rewrites the DSCP value before adaptive routing classifies the packet, the rewritten value determines whether the packet is adaptive routing eligible.
+- If you configure packet trimming or back-to-sender notification DSCP remarking, do not include the remark DSCP value in either list. The remark happens at egress, after the adaptive routing selection.
+- On Spectrum-4 and Spectrum-5 switches, each configured DSCP value uses one entry in the shared ACL TCAM, up to 129 entries in total with the hash randomization entry. If the TCAM has no free entries, the switch applies the values it can and logs an error for the rest.
 - A list that is not correct can make traffic that is not adaptive routing traffic eligible, which can reorder packets, or leave adaptive routing traffic on static ECMP. The switch has no data plane indication of wrongly marked traffic.
 - Switches with the Spectrum-1, Spectrum-2, or Spectrum-3 ASIC do not support adaptive routing. These switches ignore the parameters and log a warning.
 - Before you downgrade to a release that does not support DSCP classification, you do not need to remove the parameters; the earlier release ignores them and the traffic uses static ECMP. An ISSU downgrade is supported only when both lists are empty; otherwise, use a cold restart.
 
-<!-- NO LONGER SUPPORTED IN 5.19
 ### ECMP Group Segregation
 
-{{%/* notice note */%}}
+<!-- REVIEW: Drafted from the "Functional Specification for AR-ECMP group segregation for round-robin per ECMP, V2 (dynamic configuring without restarting switchd)" (FR 5346030, rev 2.0, Baorong Liu, CL 5.20). This replaces the hidden 5.19 block, which required a switchd restart and the ar.psm key alone. The spec states no quality level (Beta or GA); confirm. The spec contradicts itself on two points: (1) the round-robin value of ar.psm: its configuration table says 1 or 2 select round robin, while its Open Questions section and example file say 2 (with 1 "semi_rr, deprecated"); I used 2 because the code comment in the example file lists 2 as round_robin and 1 as deprecated. (2) What happens with ar.seg set and random-from-best port selection: the table says switchd rejects the setting, while integration test05 expects switchd to log an unsupported-config warning and use merge mode; I wrote the test behavior. The spec says a direct write of the FUSE nodes does not trigger a change; I documented reload only. The spec does not say whether the reload disrupts traffic; it requires only that nothing other than ar.psm and ar.seg change in the file. I wrote that the switch reprograms all next hop groups and added a maintenance window recommendation; confirm with the owner. The spec says the feature is "expected to work" on multi-ASIC switches; I made no multi-ASIC statement. Delete this comment before publishing. -->
+
+{{%notice note%}}
 ECMP group segregation is supported only on switches with the Spectrum-6 ASIC. Earlier ASICs always merge equivalent adaptive routing ECMP groups.
-{{%/* /notice */%}}
+{{%/notice%}}
 
 Adaptive routing can select an egress port in round-robin order, spraying packets across the ports in the group. The round-robin state for a group lives in the ASIC, and by default two adaptive routing ECMP groups that resolve to the same member ports share one hardware entry, and therefore one round-robin pointer. Their traffic distributions are correlated instead of independent. ECMP group segregation gives each adaptive routing ECMP group its own entry and its own round-robin pointer, which improves tail latency. Tail latency matters for AI training, where GPUs synchronize periodically and a single late packet stalls the whole cluster.
 
-Segregation applies only to adaptive routing ECMP groups. Cumulus Linux continues to merge equivalent ECMP groups that are not adaptive routing eligible.
+Segregation applies only to adaptive routing ECMP groups when adaptive routing uses round-robin port selection. Cumulus Linux continues to merge equivalent ECMP groups that are not adaptive routing eligible.
 
-Segregation keeps apart the ECMP groups that the routing daemon already treats as distinct. Where the routing daemon merges routes into one nexthop group, the switch programs one adaptive routing group and segregation has no effect.
+Segregation keeps apart the ECMP groups that the routing daemon already treats as distinct. Where the routing daemon merges routes into one nexthop group, the switch programs one adaptive routing group and segregation has no effect. To create a nexthop group for each origin, configure {{<link url="Optional-BGP-Configuration/#bgp-dc-prefix-independent-convergence" text="BGP DC prefix independent convergence">}} with `advertise-origin` on the leaf switches and `nhg-per-origin` on all switches.
 
 #### Configure ECMP Group Segregation
 
-There is no NVUE command for segregation and no separate setting to turn it on. Cumulus Linux enables segregation when adaptive routing is enabled and the custom adaptive routing profile selects round-robin port selection with `ar.psm`. Cumulus Linux reads the profile from the `/etc/cumulus/switchd.d/ar_profile_custom.conf` file, so you configure it either by editing the file directly or by writing the file with an {{</* link url="NVUE-Snippets/#flexible-snippets" text="NVUE flexible snippet" */>}}.
+There is no NVUE command for segregation. Cumulus Linux enables segregation when all of the following are true:
 
-Before you configure segregation, {{</* link url="#enable-adaptive-routing" text="enable adaptive routing" */>}} and select the custom profile with the `nv set router adaptive-routing profile profile-custom` command:
+- Adaptive routing is enabled.
+- The custom adaptive routing profile selects round-robin port selection with `ar.psm = 2`. The default value of `ar.psm` is `0` (random from best), which does not support segregation.
+- `ar.seg` is `TRUE` in the custom adaptive routing profile. The default value of `ar.seg` is `FALSE`.
+
+Cumulus Linux reads the profile from the `/etc/cumulus/switchd.d/ar_profile_custom.conf` file, so you configure it either by editing the file directly or by writing the file with an {{<link url="NVUE-Snippets/#flexible-snippets" text="NVUE flexible snippet">}}.
+
+Before you configure segregation, {{<link url="#enable-adaptive-routing" text="enable adaptive routing">}} and select the custom profile with the `nv set router adaptive-routing profile profile-custom` command:
 
 ```
 cumulus@switch:~$ nv set router adaptive-routing profile profile-custom
 cumulus@switch:~$ nv config apply
 ```
 
-{{</* tabs "TabID763 " */>}}
-{{</* tab "NVUE Commands " */>}}
+{{< tabs "TabID2382 ">}}
+{{< tab "NVUE Commands ">}}
 
-1. Create a flexible snippet in `yaml` format that sets `ar.psm` to 1:
+1. Create a flexible snippet in `yaml` format that sets `ar.psm` to 2 and `ar.seg` to `TRUE`:
 
    ```
-   cumulus@switch:~$ sudo nano /home/cumulus/ar-round-robin.yaml
+   cumulus@switch:~$ sudo nano /home/cumulus/ar-segregation.yaml
    - set:
        system:
          config:
            snippet:
-             ar-round-robin:
+             ar-segregation:
                file: "/etc/cumulus/switchd.d/ar_profile_custom.conf"
                content: |
-                 ar.psm = 1
+                 ar.psm = 2
+                 ar.seg = TRUE
    ```
 
 2. Patch the configuration with the fully qualified path to the file:
 
    ```
-   cumulus@switch:~$ nv config patch /home/cumulus/ar-round-robin.yaml
+   cumulus@switch:~$ nv config patch /home/cumulus/ar-segregation.yaml
    ```
 
 3. Apply the configuration:
@@ -928,33 +941,52 @@ cumulus@switch:~$ nv config apply
    cumulus@switch:~$ nv config apply
    ```
 
-{{</* /tab */>}}
-{{</* tab "Linux Commands " */>}}
+4. Reload `switchd`:
+
+   ```
+   cumulus@switch:~$ sudo systemctl reload switchd.service
+   ```
+
+{{< /tab >}}
+{{< tab "Linux Commands ">}}
 
 Edit the `/etc/cumulus/switchd.d/ar_profile_custom.conf` file:
 
 ```
 cumulus@switch:~$ sudo nano /etc/cumulus/switchd.d/ar_profile_custom.conf
-ar.psm = 1
+ar.psm = 2
+ar.seg = TRUE
 ```
 
-{{</* /tab */>}}
-{{</* /tabs */>}}
+Reload `switchd` with the `sudo systemctl reload switchd.service` command.
 
-{{%/* notice warning */%}}
-Cumulus Linux latches the grouping mode when `switchd` starts and does not change it while the switch runs. To move between merged and segregated grouping, you must restart `switchd`, which disrupts forwarding across the whole switch. Plan the change for a maintenance window.
+{{< /tab >}}
+{{< /tabs >}}
 
-Do not change `ar.psm` as part of an ISSU upgrade. ISSU fails when the grouping mode changes during the reconfiguration stage.
-{{%/* /notice */%}}
+To return to merged grouping, set `ar.seg` to `FALSE` (or set `ar.psm` to `0`) and reload `switchd`.
+
+{{%notice warning%}}
+You do not need to restart `switchd` to change the grouping mode. When the grouping mode changes, the reload programs the new mode and reprograms every nexthop group, which moves the routes that use them to new ECMP entries. NVIDIA recommends that you make the change during a maintenance window.
+
+- The reload changes the grouping mode only when you change `ar.psm` or `ar.seg`. Do not change other settings in the file in the same reload.
+- Writing the `/cumulus/switchd/config/ar/seg` or `/cumulus/switchd/config/ar/psm` files directly does not change the grouping mode.
+- Do not change the grouping mode as part of an ISSU upgrade. ISSU fails when the grouping mode changes during the reconfiguration stage.
+{{%/notice%}}
+
+If you set `ar.seg` to `TRUE` but the port selection is not round-robin, or you change only one of the two settings, the switch stays in merge mode. If a reload leaves `ar.seg` set to `TRUE` while the port selection is random from best, the switch returns to merge mode and logs a warning.
+
+The `nhg_update_ecmp_sharing_enable` setting in the `/etc/cumulus/switchd.d/switchd_misc.conf` file also affects grouping. If you set it to `FALSE`, which turns off ECMP sharing, the switch keeps segregation mode even when `ar.seg` is `FALSE`.
 
 Segregation consumes more hardware group table entries than merging, because equivalent groups no longer share an entry. On a Spectrum-6 switch in a standard two-level fat tree, the table is large enough for every destination group, including during an ISSU upgrade, when only half the table is available.
 
-The `nv show router adaptive-routing` command does not show the grouping mode. `switchd` logs the port selection mode it resolves and the grouping mode it programs, so check `/var/log/switchd.log` to confirm which mode the switch is running:
+The `nv show router adaptive-routing` command does not show the grouping mode. To check the grouping mode the switch uses, read the `/cumulus/switchd/run/adaptive_routing/ar_ecmp_segregation` file, which shows `TRUE` when the switch uses segregation and `FALSE` when it uses merge mode. To check the configured value, read the `/cumulus/switchd/config/ar/seg` file:
 
 ```
-cumulus@switch:~$ sudo grep -iE "port select mode|grouping mode" /var/log/switchd.log
+cumulus@switch:~$ cat /cumulus/switchd/run/adaptive_routing/ar_ecmp_segregation
+FALSE
+cumulus@switch:~$ cat /cumulus/switchd/config/ar/seg
+FALSE
 ```
--->
 
 ### Show Adaptive Routing Settings
 
@@ -971,12 +1003,12 @@ To show adaptive routing configuration for an interface, run the `nv show interf
 
 ### Adaptive Routing Eligibility Counters
 
-<!-- REVIEW: Drafted from the VT test plan "CL5.20 VT Testplan | 4904179 | Spectrum-X | New metrics to determine proportion of received packets eligible for adaptive routing per interface/TC" (FR 4904179), not from the functional specification. The test plan cites "AR eligibility counters functional specification, rev 0.21 draft, 23 Nov 2026" (Dev Jon Harrison, Arch Reda Haddad), which I could not retrieve; please send it. The test plan says the command names are the FS proposal and "move with YANG", so every command, gNMI path, and metric name here is unverified. The test plan gives no quality label (Beta or GA); confirm. It also shows no sample output for the show commands, so I wrote none. Delete this comment before publishing. -->
+<!-- REVIEW: First drafted from the VT test plan for FR 4904179, then checked on 16 Dec against the "AR Eligibility Counters Functional Specification" (rev 0.2 draft, Jon Harrison). The command, gNMI path, and metric names match the spec, which still calls them proposals pending YANG working group review, so treat them as unverified. The spec states no quality level (Beta or GA); confirm. The spec leaves two items open: whether the feature is enabled by default (it is off by default now, and the default might change after a performance measurement), and the forwarding and latency impact, which is not measured yet. The sample show output below is adapted from the spec examples; capture real output on a switch. The spec contradicts itself on the OTEL export setting: its telemetry section says "nv set system telemetry ai-ethernet-stats export state enabled", while its architecture section and the resolution of its OTEL open issue say "adaptive-routing-stats export" under a new category. I used ai-ethernet-stats, which matches the Open Telemetry Export page; confirm. The spec does not mention multi-ASIC switches; the multi-ASIC note below comes from the test plan. Delete this comment before publishing. -->
 
 Adaptive routing eligibility counters show the proportion of received RoCEv2 packets that the adaptive routing classifier marks as eligible for adaptive routing, for each interface and switch priority. Use the counters to find NICs that do not mark packets on a switch where adaptive routing is on globally.
 
 The counters count received RoCEv2 packets (UDP destination port 4791) and split the count by the adaptive routing classifier mark:
-- Eligible packets are packets that the classifier marks for adaptive routing.
+- Eligible packets are packets that the classifier marks for adaptive routing. This includes packets that the classifier marks by the BTH.AR bit and, if you use {{<link url="#adaptive-routing-classification-by-dscp" text="DSCP classification">}}, packets that the classifier marks by DSCP value.
 - Ineligible packets are RoCEv2 packets that the classifier does not mark.
 
 Counting does not change forwarding. A rising counter does not show that the switch sprayed the packet. Enabling the counters on an interface does not enable adaptive routing on that interface. You must enable adaptive routing globally before you enable the counters.
@@ -1005,6 +1037,23 @@ When you change an option or disable and enable the counters on an interface, th
 
 To show the counters, run the `nv show router adaptive-routing eligibility-counters` command for the switch, or the `nv show interface <interface-id> router adaptive-routing eligibility-counters` command for an interface. The output includes the status of the counters (`active`, `resource-exhausted`, or `install-failed`), the time of the last clear, the count for each switch priority, and, when you count both marking states, the eligible percent. The switch show output also lists the interfaces where you enable the counters and the totals for the active interfaces.
 
+The following example shows the counters for swp2 when you count both marking states:
+
+<!-- REVIEW: This output is adapted from the functional specification example (hostname, prompt, and values); the spec marks the format as an example. Capture real output on a switch. Delete this comment before publishing. -->
+
+```
+cumulus@leaf01:mgmt:~$ nv show interface swp2 router adaptive-routing eligibility-counters
+                 operational           applied
+---------------  --------------------  -------
+state            enabled
+status           active
+last-clear-time  2026-11-04T10:15:00Z
+
+Switch priority  Eligible packets  Ineligible packets  Eligible %
+---------------  ----------------  ------------------  ----------
+3                921486999         2104443             99.8
+```
+
 To reset the displayed counts, run the `nv action clear router adaptive-routing eligibility-counters` command for the switch, or the `nv action clear interface <interface-id> router adaptive-routing eligibility-counters` command for an interface. The clear action affects the NVUE show output only; gNMI and OTEL continue to report the raw hardware counters.
 
 The switch exports the counters with OTEL and gNMI when you enable telemetry export with the `nv set system telemetry ai-ethernet-stats export state enabled` command. Refer to {{<link url="New-and-Updated-Telemetry-Metrics" text="New and Updated Telemetry Metrics">}}.
@@ -1016,7 +1065,11 @@ The switch exports the counters with OTEL and gNMI when you enable telemetry exp
 - Outer and inner header matches share one counter, and IPv4 and IPv6 packets share one counter. The output has no separate series for each header or address family.
 - Counters are for each switch. On a multi-ASIC switch, each ASIC has its own counters; there is no total for the whole system.
 - If the switch cannot install the counters, because ACL resources are exhausted, the interface status shows `resource-exhausted` or `install-failed`, and the switch does not report a count of 0.
-- Warm boot (ISSU) preserves the counters and the NVUE baseline from the clear action. A `switchd` restart or reboot recreates the counters and the counts start at 0.
+- Warm boot (ISSU) preserves the counters and the NVUE baseline from the clear action. A `switchd` restart or reboot recreates the counters and the counts start at 0. Telemetry can show a gap while `switchd` restarts; the first value after the gap includes the packets received during the upgrade.
+- The counters are for debugging and initial network setup. NVIDIA recommends that you enable them on demand and disable them when you finish, not permanently. Each enabled interface uses ACL and flow counter resources that user ACLs also use, and the counters add an ingress ACL lookup on the interface. Each interface uses one ACL rule for each combination of counted switch priority, marking state, and header, from 1 rule with the default options up to 8 rules. Enabling or disabling the counters on one interface does not reset the counts on other interfaces.
+- The totals in the switch show output include only interfaces where you enable the counters and the status is `active`. The totals cover the whole switch only if you enable the counters on every host-facing interface.
+- The counters do not count traffic that the switch cannot identify as RoCEv2, such as PSP encrypted traffic. To count packets for a specific DSCP value, use a user ACL.
+- With the default options, the telemetry output has no series for eligible packets because the counters count ineligible packets only.
 - The eligibility counters use an ingress ACL. The switch evaluates this ACL before user ACLs, so a user ACL that later drops a packet does not stop the count.
 {{%/notice%}}
 

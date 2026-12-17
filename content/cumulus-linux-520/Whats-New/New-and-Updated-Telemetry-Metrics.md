@@ -99,7 +99,7 @@ The following paths are for PHY link recovery counters on Spectrum-6 physical in
 {{< /tab >}}
 {{< tab "Adaptive Routing Eligibility Counters">}}
 
-<!-- REVIEW: Adaptive routing eligibility counter paths from the VT test plan for FR 4904179 (FS rev 0.21 draft); names are the FS proposal and can change with YANG. Confirm subscription modes, which the test plan does not state. Delete this comment before publishing. -->
+<!-- REVIEW: Adaptive routing eligibility counter paths from the VT test plan for FR 4904179 and checked on 16 Dec against the functional specification (rev 0.2 draft); names are the FS proposal and can change with YANG. Confirm subscription modes, which the test plan does not state. Delete this comment before publishing. -->
 
 The following paths are for adaptive routing eligibility counters on physical interfaces.
 

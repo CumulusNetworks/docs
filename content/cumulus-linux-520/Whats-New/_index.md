@@ -34,6 +34,8 @@ Cumulus Linux 5.20.0 passes testing and validation as part of the Spectrum-X ref
 - {{<link url="DHCP-Relays/#dhcpv6-relay-options-18-37-and-79" text="DHCPv6 relay options 18 (Interface-ID), 37 (Remote-ID), and 79 (Client Link-Layer Address)">}} (Beta)
 - {{<link url="TACACS/#configure-tacacs-servers-in-different-vrfs" text="TACACS+ servers in different VRFs, with a VRF and source IP address for each server">}}
 - {{<link url="TACACS/#local-fallback-authentication" text="TACACS+ reject stops authentication with no fallback to RADIUS, LDAP, or local">}}
+- {{<link url="Equal-Cost-Multipath-Load-Sharing/#ecmp-group-segregation" text="Adaptive routing ECMP group segregation on Spectrum-6">}}
+- {{<link url="Role-Based-Access-Control/#how-nvue-matches-command-paths" text="Updates to how Role-Based Access Control handles command paths">}}
 - NVUE
   - {{<link url="Monitoring-Interfaces-and-Transceivers-with-NVUE/#amber-phy-health-management" text="PHY link recovery counters">}} 
   - {{<link url="NVUE-CLI/#routing-show-command-output-layout" text="Compact, grep-friendly text output for BGP, EVPN, RIB, and nexthop nv show commands">}}

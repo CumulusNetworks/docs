@@ -478,12 +478,8 @@ The authentication order you configure with the `nv set system aaa authenticatio
 The behavior is the same for every service that uses the common authentication stack: SSH, console or serial login, `su`, and `sudo`. Users with a user ID of 1000 or lower, such as `root` and `cumulus`, do not use TACACS+ or RADIUS and authenticate locally only.
 
 {{%notice note%}}
-Some TACACS+ servers delay each reject by about 1 second to slow down password-guessing attacks. Set the TACACS+ `timeout` to a value that is longer than the time the server takes to reply, including this delay. Otherwise, the reply arrives after the timeout, the switch treats the server as unreachable, and authentication continues to the next method in the authentication order. For example, the switch can treat an authentication error such as PAM error 7 as an unreachable server. The default timeout is 5 seconds.
-{{%/notice%}}
-
-{{%notice note%}}
+- Some TACACS+ servers delay each reject by about 1 second to slow down password-guessing attacks. Set the TACACS+ `timeout` to a value that is longer than the time the server takes to reply, including this delay. Otherwise, the reply arrives after the timeout, the switch treats the server as unreachable, and authentication continues to the next method in the authentication order. For example, the switch can treat an authentication error such as PAM error 7 as an unreachable server. The default timeout is 5 seconds.
 - If the TACACS server is unreachable when you use local fallback authentication, the login process might take a long time. To work around this issue, set the TACACS timeout to a low value (such as 1) with the `nv set system aaa tacacs timeout` command. Even with a low timeout value, you might experience a delay of approximately 20 to 30 seconds when logging in. The number of seconds might vary depending on the number of configured TACACS servers.
-- When the authentication order is `tacacs local ldap`, `radius tacacs local ldap`, or `tacacs radius local ldap` and `lockout` is enabled, Cumulus Linux denies login to a valid LDAP user. This issue has no impact on how the switch handles TACACS+ rejects. NVIDIA tracks authentication order separately with the LDAP owners.
 {{%/notice%}}
 
 To configure local fallback authentication:

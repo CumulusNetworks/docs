@@ -942,7 +942,7 @@ cumulus@switch:~$ sudo ethtool -s swp1 speed 100000 autoneg off lanes 2
 Warning: The unit file, source configuration file or drop-ins of ntp@mgmt.service changed on disk. Run 'systemctl daemon-reload' to reload unit
 
 You can safely ignore this warning.</td>
-<td>4.0.0-5.9.5</td>
+<td>4.0.0-5.9.6</td>
 <td>5.10.0-5.15.1, 5.16.0-5.16.1, 5.16.5-5.19.0</td>
 </tr>
 </table>

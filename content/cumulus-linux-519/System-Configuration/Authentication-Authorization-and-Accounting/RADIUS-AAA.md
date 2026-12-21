@@ -509,6 +509,7 @@ The following table describes the counters.
 
 {{%notice note%}}
 - The counters appear only after the first RADIUS authentication attempt. Until then, the `nv show system aaa radius server <server> counters` command returns no counters. This is not an error.
+- Clearing the counters returns them to this same state. They reappear only after the next RADIUS authentication attempt, not as zero values.
 - Authenticating as a local user does not change the counters.
 - The switch reports the counters under the bare server address. If you configure a server with a port, the counters still appear under the address alone.
 - `auth-bad-responses` does not currently increment when the switch receives a malformed response, so the counter stays at zero.

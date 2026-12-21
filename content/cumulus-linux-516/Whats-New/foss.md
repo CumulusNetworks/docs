@@ -18,7 +18,7 @@ Cumulus Linux 5.16.9 contains the following core switch package versions:
 | MFT (`kernel-mft-dkms`) | 4.34.1.27 | Switch MFT package. Legal Notices and 3rd Party Licenses: {{<exlink url="https://content.mellanox.com/Legal/3rdPartyNotice_MFT_VMWARE_mft-4.34.1.pdf" text="MFT 3rd Party Notice">}}; {{<exlink url="https://content.mellanox.com/Legal/license_MFT_VMWARE_mft-4.34.1.pdf" text="MFT License">}} |
 | Hardware management (`hw-management`) | 7.0050.3009 | Hardware management package|
 | NVUE (`python3-nvue`) | 1.12.0.88 | NVUE core package |
-| kernel (`linux-image`) | 6.1.123 | Linux kernel package |
+| kernel (`linux-image`) | 6.1.123-1| Linux kernel package |
 | FRR | 10.0.3 | FRRouting package|
 | Telemetry | 91.1.12.24 | Telemetry package |
 

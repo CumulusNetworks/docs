@@ -355,6 +355,10 @@ To log into the switch using root with SSH, either:
 
 A user password is the key credential that verifies the user accessing the switch and acts as the first line of defense to secure the switch. The complexity of the password, replacement capabilities, and change frequency define the security level of the first perimeter of the switch. To further improve and harden the switch, Cumulus Linux enables a password security option that enforces password policies that apply to all users on the switch; user passwords must include at least one lowercase character, one uppercase character, one digit, one special character, and cannot be usernames. In addition, passwords must be a minimum of eight characters long, expire in 365 days, and provide a warning 15 days before expiration.
 
+{{%notice note%}}
+Password security policies do not apply to a password set with the `hashed-password` argument. The `nv set system aaa user <username> hashed-password <password>` command accepts any hash without checking its length, complexity, username match, or reuse history. To enforce password security on a user account, set the password with the plain-text `password` argument instead.
+{{%/notice%}}
+
 You can change these password security policies; see {{<link url="User-Accounts/#configure-password-policies" text="Configure Password Policies">}} below.
 
 ### Disable Password Security

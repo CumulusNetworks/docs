@@ -7,6 +7,12 @@
 <th> Fixed </th>
 </tr>
 <tr>
+<td>5534243</td>
+<td>When you perform a cold reboot on a switch followed by a warm reboot, the switch might enter an out-of-memory state.</td>
+<td>5.16.0-5.16.1, 5.16.5-5.16.8, 5.19.0</td>
+<td>5.16.9</td>
+</tr>
+<tr>
 <td>5534123</td>
 <td>On the Spectrum-4 switch, you might encounter capacitor failures caused by high temperatures; as a result, ports remain down.  Thermal algorithm updates are provided to increase cooling fans speed.</td>
 <td>5.17.0-5.19.0</td>
@@ -19,8 +25,20 @@
 <td></td>
 </tr>
 <tr>
+<td>5498960</td>
+<td>{{switchd}} crashes during bridge MAC synchronization while applying a QoS congestion control profile for RDMA.</td>
+<td>5.16.6-5.19.0</td>
+<td></td>
+</tr>
+<tr>
 <td>5496040</td>
 <td>On Spectrum-4 switches, when you remove a local SRv6 SID while ECMP groups are being replaced continuously and hardware resources are exhausted, the removal can fail in hardware. {{switchd}} logs {{Delete failed for srv6 id}}, and the SID can then not be removed or added again. To work around this issue, restart {{switchd}} with {{sudo systemctl restart switchd.service}}. Do not disable and re-enable SRv6 to recover; SRv6 then fails to initialize.</td>
+<td>5.19.0</td>
+<td></td>
+</tr>
+<tr>
+<td>5493718</td>
+<td>A cl-support file generated immediately after gNMI clients subscribe, then cancel streams in quick succession causes the gNMI server ({{nv-gnmid}}) to exit and restart.</td>
 <td>5.19.0</td>
 <td></td>
 </tr>
@@ -41,6 +59,12 @@
 <td>After an 802.1X re-authentication that gives a port a new IPv6 prefix while the link stays up, the host might keep its old SLAAC address as preferred in addition to the new one. This occurs when the switch removes the old prefix before the port is authorized again; the switch does not advertise the old prefix with a zero lifetime, so the host does not deprecate the old address.
 
 Workaround - After the port is authorized again and advertises the new prefix, run {{sudo vtysh -c "clear ipv6 nd prefix &lt;old-prefix&gt; interface &lt;interface&gt;"}} on the switch. The switch then advertises the old prefix with zero lifetimes, and the host deprecates the old address.</td>
+<td>5.19.0</td>
+<td></td>
+</tr>
+<tr>
+<td>5479759</td>
+<td>After you clear BGP with the {{nv action clear vrf &lt;vrf&gt; router bgp}} command in a VRF that has advertisement-delay configured and no BGP neighbors of its own, the VRF stops advertising new EVPN routes until a BGP session is reestablished.</td>
 <td>5.19.0</td>
 <td></td>
 </tr>
@@ -195,6 +219,12 @@ Workaround - After the port is authorized again and advertises the new prefix, r
 <td></td>
 </tr>
 <tr>
+<td>5400131</td>
+<td>Enabling PFC causes an immediate buffer pool spike and the switch might drop traffic on the respective priority groups due to the inflated pool size.</td>
+<td>5.18.1-5.19.0</td>
+<td></td>
+</tr>
+<tr>
 <td>5399848</td>
 <td>The interface statistics exporter (prometheus-sdk-stats) can crash and restart when you disable SRv6 shortly after enabling it, before the switch finishes setting up SRv6 counters.</td>
 <td>5.19.0</td>
@@ -233,6 +263,12 @@ Workaround - After the port is authorized again and advertises the new prefix, r
 <tr>
 <td>5387778</td>
 <td>With BFD hardware offload, when a BFD session on the switch goes down because of a detection timeout while the peer is still up, the peer does not detect the failure right away. The switch keeps sending BFD Down packets that the peer ignores, so the peer brings the session down only when its own detection time expires. If BGP uses BFD on that session, BGP might re-establish in the meantime and then reset a second time. To work around this issue, run BFD in the control plane instead of hardware offload with {{nv set router bfd offload-mode control-plane}} command. Control-plane BFD is not affected.</td>
+<td>5.19.0</td>
+<td></td>
+</tr>
+<tr>
+<td>5387153</td>
+<td>Stale gNMI subscriptions take approximately ten minutes to clean up.</td>
 <td>5.19.0</td>
 <td></td>
 </tr>
@@ -491,6 +527,12 @@ Pin-Priority: 992</td>
 <td>5.16.5</td>
 </tr>
 <tr>
+<td>4895247, 4963271, 4986343</td>
+<td>PTM does not refresh certain entries and the PTM's neighbor status command (ptmctl -d) continues to show a neighbor that is already gone. This condition clears when the expected neighbor gets discovered.</td>
+<td>5.15.1, 5.16.0-5.16.1, 5.16.5-5.19.0</td>
+<td></td>
+</tr>
+<tr>
 <td>4891440</td>
 <td>The {{nv show interface qos-roce-status}} command causes HIGH CPU. </td>
 <td>5.16.0-5.16.1, 5.16.5-5.19.0</td>
@@ -605,9 +647,21 @@ sudo reboot</td>
 <td></td>
 </tr>
 <tr>
+<td>4535856</td>
+<td>When you try to import an invalid server certificate file, Cumulus Linux does not import the certificate file but fails to show an error message.</td>
+<td>5.13.0-5.15.1, 5.16.0-5.16.1, 5.16.5-5.19.0</td>
+<td></td>
+</tr>
+<tr>
 <td>4535806</td>
 <td>After a factory reset, the switch does not clear the {{/var/tmp}} directory, which the switch uses for temporary files.</td>
 <td>5.14.0-5.15.1, 5.16.0-5.16.1, 5.16.5-5.19.0</td>
+<td></td>
+</tr>
+<tr>
+<td>4535804</td>
+<td>If you use a bridge name other than {{br_default}}, PTP neighbors fail to establish because the PTP packets are sourced from an unexpected IP address.To work around this issue, configure the {{base-interface}} for the VLAN interface with the {{nv set interface &lt;VLAN-id&gt; base-interface &lt;interface-id&gt;}} command.</td>
+<td>5.10.0-5.15.1, 5.16.0-5.16.1, 5.16.5-5.19.0</td>
 <td></td>
 </tr>
 <tr>
@@ -632,6 +686,12 @@ sudo reboot</td>
 <td>4534357</td>
 <td>During Cumulus Linux upgrade or downgrade, {{rsyslog}} might crash because the management (eth0) port is unavailable, which triggers a use-after-free fault and  produces a cl-support file as a response.</td>
 <td>5.13.1-5.15.1, 5.16.0-5.16.1, 5.16.5-5.19.0</td>
+<td></td>
+</tr>
+<tr>
+<td>4532005</td>
+<td>When you use TACACS+ on the default VRF while using multiple switch ports (ECMP) to reach the TACACS server,  Cumulus Linux only allows you to configure a single port, even though there are multiple ports to reach the server. When configuring only one interface for the default VRF while using multiple switch ports to reach the TACACS server, you encounter various issues, including long delays to login, authentication failures; sudo command failures after login, and changes to the username to an unknown {{tacacsNN}} user on the shell prompt.</td>
+<td>5.13.0-5.15.1, 5.16.0-5.16.1, 5.16.5-5.19.0</td>
 <td></td>
 </tr>
 <tr>
@@ -680,7 +740,7 @@ sudo reboot</td>
 <td>4475111</td>
 <td>When you try to convert a layer 3 port that is part of ECMP to a bond member,  you might see a failure in the {{switchd}} logs. This issue does not have any functional impact.</td>
 <td>5.11.2-5.15.1, 5.16.0-5.16.1, 5.16.5-5.19.0</td>
-<td>5.9.4</td>
+<td></td>
 </tr>
 <tr>
 <td>4475074</td>
@@ -692,6 +752,24 @@ sudo reboot</td>
 <td>4440766</td>
 <td>When you try to delete a trusted ca key, Cumulus Linux shows an incorrect error message. To remove a trusted ca key, you must unset the key ID, not the key literal.</td>
 <td>5.13.0-5.15.1, 5.16.0-5.16.1, 5.16.5-5.19.0</td>
+<td></td>
+</tr>
+<tr>
+<td>4423368</td>
+<td>When all links go down or the switch reboots,  you see next hop group churn from Zebra to the SOO next hop group. This issue might cause some convergence degradation. </td>
+<td>5.12.0-5.15.1, 5.16.0-5.16.1, 5.16.5-5.19.0</td>
+<td></td>
+</tr>
+<tr>
+<td>4423360</td>
+<td>After a remote link flap, neighbor entries using the link might not get resolved immediately. Only when some traffic uses the nexthop will they be resolved.</td>
+<td>5.12.0-5.15.1, 5.16.0-5.16.1, 5.16.5-5.19.0</td>
+<td></td>
+</tr>
+<tr>
+<td>4423335</td>
+<td>When you configure TACACS with NVUE or merge an NVUE configuration file that includes TACACS configuration with the {{nv config patch}} command, you see an unrecoverable error when running additional NVUE commands. To work around this issue, restart the NVUE service with {{systemctl restart nvued.service}}.</td>
+<td>5.9.0-5.15.1, 5.16.0-5.16.1, 5.16.5-5.19.0</td>
 <td></td>
 </tr>
 <tr>
@@ -707,15 +785,37 @@ sudo reboot</td>
 <td></td>
 </tr>
 <tr>
+<td>4423235</td>
+<td>The {{snmpd}} service generates debugging logs of sudo calls. To work around this issue, disable sudo logging for the specific commands run by the Debian-snmp user in the {{/etc/sudoers.d/snmp}} file by adding {{Defaults:Debian-snmp !syslog}}.</td>
+<td>5.11.0-5.15.1, 5.16.0-5.16.1, 5.16.5-5.19.0</td>
+<td></td>
+</tr>
+<tr>
 <td>4423175</td>
 <td>When you configure an API port with a TCP port already in use, the {{nginx}} server fails to restart.</td>
 <td>5.13.0-5.15.1, 5.16.0-5.16.1, 5.16.5-5.19.0</td>
-<td>5.11.2</td>
+<td></td>
 </tr>
 <tr>
 <td>4413589</td>
 <td>A MAC-only EVPN type-2 route is wrongly advertised with the layer 3 VNI label in the BGP NLRI (Network Layer Reachability Information). Although this does not have any functional impact, it is not the desired RFC behavior.</td>
 <td>5.13.0-5.15.1, 5.16.0-5.16.1, 5.16.5-5.19.0</td>
+<td></td>
+</tr>
+<tr>
+<td>4370954</td>
+<td>After enabling, then disabling truncation on a SPAN session,  truncated packets are still received on the SPAN destination. To work around this issue, remove the SPAN session configuration, reboot the switch, then reconfigure the SPAN session without truncation.</td>
+<td>5.12.0-5.15.1, 5.16.0-5.16.1, 5.16.5-5.19.0</td>
+<td></td>
+</tr>
+<tr>
+<td>4370465</td>
+<td>When you assign an IP address to a VRF interface, NVUE removes the 127.0.0.1, 127.0.1.1, and ::1/128 IP addresses from the VRF interface in the kernel.  This results in traffic generated by the switch in the VRF destined to 127.0.0.1 to be sent out of the local device and onto the network. To work around this issue, when assigning an IP address to a VRF interface, also configure the following on the VRF interface to ensure expected functionality is maintained:
+cumulus@switch:~$ nv set vrf &lt;name&gt; loopback ip address 127.0.0.1/8
+cumulus@switch:~$ nv set vrf &lt;name&gt; loopback ip address 127.0.1.1/8
+cumulus@switch:~$ nv set vrf &lt;name&gt; loopback ip address ::/128
+cumulus@switch:~$ nv config apply -y</td>
+<td>5.11.0-5.15.1, 5.16.0-5.16.1, 5.16.5-5.19.0</td>
 <td></td>
 </tr>
 <tr>
@@ -1576,7 +1676,7 @@ This failure disrupts DHCPv6 service for all downstream interfaces served by tha
 </tr>
 <tr>
 <td>5274511</td>
-<td>In scaled configurations, {{switchd}} might crash during EVPN multihoming layer 2 next hop group cleanup causing a daemon restart and brief traffic interruption.</td>
+<td>On EVPN multihoming deployments, at high scale, switchd might restart unexpectedly, if there is continuous churn of Layer 2 next-hop groups due to repeated remote MAC withdrawals or Ethernet segment membership changes, causing a temporary traffic disruption.</td>
 <td>5.16.1, 5.16.5-5.18.4</td>
 </tr>
 <tr>

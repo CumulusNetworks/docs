@@ -13,6 +13,15 @@ Cumulus Linux 5.16 is tested and validated as part of the Spectrum-X reference a
 For a list of approved product releases, refer to the {{<exlink url="https://docs.nvidia.com/networking/software/spectrumx-solution-stack/index.html" text="NVIDIA Spectrum-X Validated Solution Stack">}}.
 {{%/notice%}}
 
+## What’s New in Cumulus Linux 5.16.9
+
+Cumulus Linux 5.16.9 provides bug fixes and security updates, and includes a fix for CVE-2026-98432.
+
+You can upgrade to 5.16.9 from the following versions using optimized image upgrade, package upgrade, and ONIE image install with the `-t` option to migrate your configuration:
+- 5.16.0, 5.16.1, 5.16.3, 5.16.5, 5.16.6, 5.16.7, 5.16.8
+- 5.15.1
+- 5.14.0
+
 ## What’s New in Cumulus Linux 5.16.8
 
 Cumulus Linux 5.16.8 provides {{<link title="Cumulus Linux 5.16 Release Notes" text="bug fixes">}} and the following new feature:

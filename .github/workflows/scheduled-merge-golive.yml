@@ -20,12 +20,14 @@ jobs:
       uses: actions/checkout@v2
 
     - name: Merge release-golive branch to stage
-      uses: CumulusNetworks/gh-action-nightly-merge@v1.2.6
+      uses: CumulusNetworks/gh-action-nightly-merge@5017c224c44a440b184a40954cfdbbfcbe3cb04c  # v1.2.7
       with:
         source_branch: 'release-golive'
         target_branch: 'stu-stage'
+        allow_ff: true
         user_name: Cumulus Docs Auto Merge
         user_email: ethernet.docs@nvidia.com
+        
 
       env:
         GITHUB_TOKEN: ${{ secrets.STU_GITHUB_TOKEN }}

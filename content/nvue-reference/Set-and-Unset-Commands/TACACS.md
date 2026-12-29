@@ -468,6 +468,8 @@ cumulus@switch:~$ nv set system aaa tacacs source-ip 10.10.10.1
 
 Configures the TACACS timeout value, which is the number of seconds to wait for a response from the TACACS+ server before trying the next TACACS+ server. You can specify a value between 0 and 60.
 
+When the authentication order is `tacacs local` and all the configured TACACS+ servers silently drop traffic, login for local users other than `cumulus` can take several minutes or fail. To work around this issue, set the timeout to 1 and add the local users to the exclude list with the `nv set system aaa tacacs exclude-user <username>` command. Both settings are required. Configure them before the servers become unreachable, or log in as the `cumulus` user to configure them.
+
 ### Version History
 
 Introduced in Cumulus Linux 5.4.0 (Beta)

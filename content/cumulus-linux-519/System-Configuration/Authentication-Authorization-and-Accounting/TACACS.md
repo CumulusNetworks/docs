@@ -396,7 +396,20 @@ You can configure the switch to allow local fallback authentication for a user w
 To allow local fallback authentication for a user, add a local privileged user account on the switch with the same username as a TACACS user. A local user is always active even when the TACACS service is not running.
 
 {{%notice note%}}
-- If the TACACS server is unreachable when you use local fallback authentication, the login process might take a long time. To work around this issue, set the TACACS timeout to a low value (such as 1) with the `nv set system aaa tacacs timeout` command. Even with a low timeout value, you might experience a delay of approximately 20 to 30 seconds when logging in. The number of seconds might vary depending on the number of configured TACACS servers.
+When the authentication order is `tacacs local` and all the configured TACACS+ servers silently drop traffic (for example, because of a firewall or a routing black hole), login for local users other than `cumulus` can take several minutes or fail. The switch tries all the servers again at each login stage, so the login can reach the SSH or serial console time limit. The `cumulus` user is not affected.
+
+To work around this issue, reduce the TACACS+ timeout and add the local users to the TACACS+ exclude list. Both settings are required:
+
+```
+cumulus@switch:~$ nv set system aaa tacacs timeout 1
+cumulus@switch:~$ nv set system aaa tacacs exclude-user <username>
+cumulus@switch:~$ nv config apply
+```
+
+You must configure these settings before the servers become unreachable, or log in as the `cumulus` user to configure them. The switch does not send an excluded user to the TACACS+ server for authentication.
+{{%/notice%}}
+
+{{%notice note%}}
 - When the authentication order is `tacacs local ldap`, `radius tacacs local ldap`, or `tacacs radius local ldap` and `lockout` is enabled, Cumulus Linux denies login to a valid LDAP user. This issue has no impact on how the switch handles TACACS+ rejects. NVIDIA tracks authentication order separately with the LDAP owners.
 {{%/notice%}}
 

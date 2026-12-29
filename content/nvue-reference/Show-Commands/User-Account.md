@@ -68,9 +68,9 @@ ldap
 
 Shows the current AAA restriction configuration.
 
-AAA authentication restrictions are enabled by default to limit login attempts and prevent unauthorized access. After five consecutive failed login attempts, the user account is locked out.
+AAA authentication restrictions are enabled by default to limit login attempts and prevent unauthorized access.
 
-A reattempt timer controls when additional login attempts can be made. Following each failed login, the user must wait 15 seconds before retrying. This restriction remains in effect until the maximum number of consecutive failures is reached, triggering a lockout condition.
+After `lockout-attempts` consecutive failed logins (the default is 5) within 15 minutes, the switch locks the account for `lockout-reattempt` seconds (the default is 15). During this time, the switch refuses all login attempts, including attempts with the correct password. The account then unlocks automatically and the failure count starts again. To unlock the account earlier, run the `nv action clear system aaa authentication restrictions user <username>` command. To slow down password guessing, increase the `lockout-reattempt` value.
 
 ### Version History
 

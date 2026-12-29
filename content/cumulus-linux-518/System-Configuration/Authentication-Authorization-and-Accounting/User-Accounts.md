@@ -73,7 +73,7 @@ cumulus@switch:~$ nv config apply
 You can run the `nv set system aaa user <user> password <plain-text-password>` command to specify the plain text password inline. This command bypasses the `Enter new password` and `Confirm password` prompts but displays the plain text password as you type it.
 
 {{%notice note%}}
-If you are an NVUE-managed user, you can update your own password with the Linux `passwd` command.
+If you are an NVUE-managed user, you can update your own password with the Linux `passwd` command. However, `passwd` does not enforce the password reuse policy for passwords set with NVUE; see {{<link url="#password-security" text="Password Security">}}.
 {{%/notice%}}
 
 {{%notice note%}}
@@ -376,6 +376,10 @@ A user password is the key credential that verifies the user accessing the switc
 Password security policies do not apply to a password set with the `hashed-password` argument. The `nv set system aaa user <username> hashed-password <password>` command accepts any hash without checking its length, complexity, username match, or reuse history. To enforce password security on a user account, set the password with the plain-text `password` argument instead.
 {{%/notice%}}
 
+{{%notice note%}}
+NVUE and the Linux `passwd` command keep separate password histories. The `passwd` command does not check the new password against passwords that you set with NVUE. To enforce the password reuse policy, change passwords with NVUE only.
+{{%/notice%}}
+
 You can change these password security policies; see {{<link url="User-Accounts/#configure-password-policies" text="Configure Password Policies">}} below.
 
 ### Enable Password Security
@@ -400,11 +404,11 @@ The following table describes the password policies that Cumulus Linux provides 
 | Digits | Passwords must include at least one digit. You can specify `enabled` or `disabled`.| `enabled` |
 | Special characters | Passwords must include at least one special character. You can specify `enabled` or `disabled`. | `enabled` |
 | Password length |The minimum password length. You can specify a value between 6 and 32 characters.| 8 characters |
-| Minimum password character difference | The minimum password character difference between the current and new password when updating user passwords. You can specify a value between 0 and 10 characters. The minimum password length setting must be equal to or more than the minimum password character difference. | 0 characters (disabled)|
+| Minimum password character difference | The minimum password character difference between the current and new password when users change their own password. This policy does not apply when an administrator changes the password of another user. You can specify a value between 0 and 10 characters. The minimum password length setting must be equal to or more than the minimum password character difference. | 0 characters (disabled)|
 | Expiration in days | The duration in days after which passwords expire. You can set a value between 1 and 365 days.| 180 days|
 | Password expiration warning | The number of days before a password expires to send a warning. You can set a value between 1 and 30 days.| 15 days|
 | Prevent usernames as passwords | Passwords cannot be usernames. You can specify `enabled` or `disabled`.| `enabled` |
-| Password reuse| The number of times you can reuse the same password. You can set a value between 1 and 100.|  10|
+| Password reuse| The number of previous passwords that you cannot reuse. You can set a value between 1 and 100.|  10|
 
 The following example commands disable enforcement of lowercase and uppercase characters, digits, and special characters:
 
@@ -468,9 +472,9 @@ min-char-diff            8            8
 
 ## AAA Authentication Restrictions
 
-AAA authentication restrictions are enabled by default to limit login attempts and prevent unauthorized access. After five consecutive failed login attempts, the switch locks out the user account.
+AAA authentication restrictions are enabled by default to limit login attempts and prevent unauthorized access.
 
-A reattempt timer controls when a user can make additional login attempts. Following each failed login, the user must wait 15 seconds before retrying. This restriction remains in effect until the user reaches the maximum number of consecutive failures, triggering a lockout condition.
+After `lockout-attempts` consecutive failed logins (the default is 5) within 15 minutes, the switch locks the account for `lockout-reattempt` seconds (the default is 15). During this time, the switch refuses all login attempts, including attempts with the correct password. The account then unlocks automatically and the failure count starts again. To unlock the account earlier, run the `nv action clear system aaa authentication restrictions user <username>` command. To slow down password guessing, increase the `lockout-reattempt` value.
 
 {{%notice note%}}
 AAA authentication restrictions apply to authentication attempts to access the switch through the CLI and the {{<link url="NVUE-API" text="NVUE API">}}.
@@ -482,12 +486,16 @@ cumulus@switch:mgmt:~$ nv set system aaa authentication restrictions lockout-sta
 cumulus@switch:mgmt:~$ nv config apply
 ```
 
-To modify the default reattempt timer (15 seconds), configure the `lockout-reattempt` value in seconds:
+To change the default lockout duration (15 seconds), configure the `lockout-reattempt` value in seconds:
 
 ```
 cumulus@switch:mgmt:~$ nv set system aaa authentication restrictions lockout-reattempt 5
 cumulus@switch:mgmt:~$ nv config apply
 ```
+
+{{%notice note%}}
+A `lockout-reattempt` value of `0` results in a 1 second lockout, which effectively disables the protection.
+{{%/notice%}}
 
 To change the maximum number of failed login attempts before the switch locks out a user, adjust the `lockout-attempts` parameter:
 
@@ -500,7 +508,7 @@ cumulus@switch:mgmt:~$ nv config apply
 If a user does not reach the number of failed login attempts specified by `lockout-attempts` within a 15-minute window, the allowed number of login attempts resets. The user can attempt to log in up to the configured `lockout-attempts` value again after the reset.
 {{%/notice%}}
 
-To extend the reattempt timer after each failed login, configure the failure delay (`fail-delay`) parameter. By default, the failure delay is disabled (set to 0 seconds). The following example adds a 5-second delay to the reattempt timer after every failed authentication attempt:
+To add a delay (in seconds) to the response of each failed login, configure the failure delay (`fail-delay`) parameter. The failure delay does not change the lockout duration (`lockout-reattempt`). By default, the failure delay is disabled (set to 0 seconds). The following example adds a 5 second delay to the response of each failed login:
 
 ```
 cumulus@switch:mgmt:~$ nv set system aaa authentication restrictions fail-delay 5

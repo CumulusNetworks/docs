@@ -218,7 +218,7 @@ cumulus@switch:~$ nv set system security password-hardening expiration-warning 5
 
 ## <h>nv set system security password-hardening history-cnt</h>
 
-Configures the number of times you can reuse the same password. You can set a value between 1 and 100. The default value is 10.
+Configures the number of previous passwords that you cannot reuse. You can set a value between 1 and 100. The default value is 10.
 
 ### Version History
 
@@ -266,7 +266,7 @@ cumulus@switch:~$ nv set system security password-hardening lower-class disabled
 
 ## <h>nv set system security password-hardening min-char-diff</h>
 
-Configures the minimum password character difference between the current and new password when updating user passwords. You can specify a value between 0 and 10 characters. The minimum password length setting must be equal to or more than the minimum password character difference.
+Configures the minimum password character difference between the current and new password when users change their own password. This policy does not apply when an administrator changes the password of another user. You can specify a value between 0 and 10 characters. The minimum password length setting must be equal to or more than the minimum password character difference.
 
 ### Version History
 

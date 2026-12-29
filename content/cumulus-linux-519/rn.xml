@@ -177,12 +177,6 @@ Workaround - After the port is authorized again and advertises the new prefix, r
 <td></td>
 </tr>
 <tr>
-<td>5429056</td>
-<td>On the Spectrum-6 switch, the {{mlxlink}} command shows the physical state of a port as {{ETH_AN_FSM_ENABLE}} even though the link is up and active.</td>
-<td>5.18.3-5.19.0</td>
-<td></td>
-</tr>
-<tr>
 <td>5419991</td>
 <td>When an interface that is the only member of a next hop group goes down, the kernel deletes the group and the routes that use it. FRR tries to install the BGP routes that still point to the deleted group. </td>
 <td>5.19.0</td>

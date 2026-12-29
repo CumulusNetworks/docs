@@ -373,7 +373,7 @@ When you apply the configuration, NVUE checks that:
 
 {{%notice note%}}
 - The switch tries servers in priority order, regardless of VRF, and fails over to the next server only when it cannot reach a server (a timeout, no route, a refused connection, or a protocol error). If the TACACS+ server rejects a password, the login ends and the switch does not try the next server.
-- A server that does not answer costs the full `timeout` value for each connection the switch tries, and a login makes several connections. A login with an unreachable first server can take longer than 30 seconds. NVIDIA recommends that you set the `timeout` to 2 or 3 seconds when you use servers in different VRFs.
+- A server that does not answer costs the full `timeout` value for each connection the switch tries, and a login makes several connections. A login with an unreachable first server can take longer than 30 seconds. NVIDIA recommends that you set the `timeout` to 2 or 3 seconds when you use servers in different VRFs. If all servers silently drop traffic, see {{<link url="#local-fallback-authentication" text="Local Fallback Authentication">}}.
 - Use IP addresses instead of host names for servers in a non-default VRF. The switch resolves host names in the VRF of the calling program, not in the VRF of the server.
 - The source IP address must be an IPv4 address.
 - Authorization and accounting with servers in different VRFs show a warning when you apply the configuration. If a session fails over to another server, the start and stop accounting records can reach different servers.
@@ -473,7 +473,19 @@ The authentication order you configure with the `nv set system aaa authenticatio
 - With account lockout enabled, a TACACS+ reject counts as a failed login attempt.
 
 {{%notice note%}}
-If the TACACS+ server is unreachable when you use local fallback authentication, the login process might take a long time. To work around this issue, set the TACACS+ timeout to a low value with the `nv set system aaa tacacs timeout` command. Even with a low timeout value, you might experience a delay of approximately 20 to 30 seconds when logging in. The number of seconds might vary depending on the number of configured TACACS+ servers. However, do not set the timeout lower than the reply time of the server. A reject that arrives after the timeout is treated as an unreachable server, and authentication continues to the next method.
+When the authentication order is `tacacs local` and all the configured TACACS+ servers silently drop traffic (for example, because of a firewall or a routing black hole), login for local users other than `cumulus` can take several minutes or fail. The switch tries all the servers again at each login stage, so the login can reach the SSH or serial console time limit. The `cumulus` user is not affected.
+
+To work around this issue, reduce the TACACS+ timeout and add the local users to the TACACS+ exclude list. Both settings are required:
+
+```
+cumulus@switch:~$ nv set system aaa tacacs timeout 1
+cumulus@switch:~$ nv set system aaa tacacs exclude-user <username>
+cumulus@switch:~$ nv config apply
+```
+
+You must configure these settings before the servers become unreachable, or log in as the `cumulus` user to configure them. The switch does not send an excluded user to the TACACS+ server for authentication.
+
+Do not set the timeout lower than the reply time of the server. The switch treats a reject that arrives after the timeout as an unreachable server, and authentication continues to the next method.
 {{%/notice%}}
 
 To configure local fallback authentication:

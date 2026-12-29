@@ -73,7 +73,7 @@ cumulus@switch:~$ nv config apply
 You can run the `nv set system aaa user <user> password <plain-text-password>` command to specify the plain text password inline. This command bypasses the `Enter new password` and `Confirm password` prompts but displays the plain text password as you type it.
 
 {{%notice note%}}
-If you are an NVUE-managed user, you can update your own password with the Linux `passwd` command.
+If you are an NVUE-managed user, you can update your own password with the Linux `passwd` command. However, `passwd` does not enforce the password reuse policy for passwords set with NVUE; see {{<link url="#password-security" text="Password Security">}}.
 {{%/notice%}}
 
 {{%notice note%}}
@@ -376,6 +376,10 @@ A user password is the key credential that verifies the user accessing the switc
 Password security policies do not apply to a password set with the `hashed-password` argument. The `nv set system aaa user <username> hashed-password <password>` command accepts any hash without checking its length, complexity, username match, or reuse history. To enforce password security on a user account, set the password with the plain-text `password` argument instead.
 {{%/notice%}}
 
+{{%notice note%}}
+NVUE and the Linux `passwd` command keep separate password histories. The `passwd` command does not check the new password against passwords that you set with NVUE. To enforce the password reuse policy, change passwords with NVUE only.
+{{%/notice%}}
+
 You can change these password security policies; see {{<link url="User-Accounts/#configure-password-policies" text="Configure Password Policies">}} below.
 
 ### Enable Password Security
@@ -400,11 +404,11 @@ The following table describes the password policies that Cumulus Linux provides 
 | Digits | Passwords must include at least one digit. You can specify `enabled` or `disabled`.| `enabled` |
 | Special characters | Passwords must include at least one special character. You can specify `enabled` or `disabled`. | `enabled` |
 | Password length |The minimum password length. You can specify a value between 6 and 32 characters.| 8 characters |
-| Minimum password character difference | The minimum password character difference between the current and new password when updating user passwords. You can specify a value between 0 and 10 characters. The minimum password length setting must be equal to or more than the minimum password character difference. | 0 characters (disabled)|
+| Minimum password character difference | The minimum password character difference between the current and new password when users change their own password. This policy does not apply when an administrator changes the password of another user. You can specify a value between 0 and 10 characters. The minimum password length setting must be equal to or more than the minimum password character difference. | 0 characters (disabled)|
 | Expiration in days | The duration in days after which passwords expire. You can set a value between 1 and 365 days.| 180 days|
 | Password expiration warning | The number of days before a password expires to send a warning. You can set a value between 1 and 30 days.| 15 days|
 | Prevent usernames as passwords | Passwords cannot be usernames. You can specify `enabled` or `disabled`.| `enabled` |
-| Password reuse| The number of times you can reuse the same password. You can set a value between 1 and 100.|  10|
+| Password reuse| The number of previous passwords that you cannot reuse. You can set a value between 1 and 100.|  10|
 
 The following example commands disable enforcement of lowercase and uppercase characters, digits, and special characters:
 
